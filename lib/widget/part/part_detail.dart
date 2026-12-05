@@ -28,6 +28,7 @@ import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/part/category_display.dart";
 import "package:inventree/widget/refreshable_state.dart";
 import "package:inventree/widget/part/part_image_widget.dart";
+import "package:inventree/widget/stock/stock_operation_form.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/stock/stock_list.dart";
 import "package:inventree/widget/company/supplier_part_list.dart";
@@ -823,15 +824,17 @@ class _PartDisplayState extends RefreshableState<PartDetailWidget> {
       fields.remove("serial_numbers");
     }
 
-    InvenTreeStockItem().createForm(
+    launchStockOperationForm(
       context,
       L10().stockItemCreate,
-      fields: fields,
-      data: data,
+      InvenTreeStockItem().URL,
+      fields,
+      modelData: data,
+      method: "POST",
       onSuccess: (result) async {
         InvenTreeStockItem.onCreated(
           context,
-          result as Map<String, dynamic>,
+          result,
           onMultiple: () => refresh(context),
         );
       },

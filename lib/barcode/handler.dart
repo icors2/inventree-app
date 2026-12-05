@@ -6,6 +6,7 @@ import "package:inventree/api.dart";
 import "package:inventree/helpers.dart";
 import "package:inventree/l10.dart";
 
+import "package:inventree/barcode/match.dart";
 import "package:inventree/barcode/scan_log.dart";
 import "package:inventree/barcode/tones.dart";
 
@@ -40,10 +41,18 @@ class BarcodeHandler {
    * Override where the handler treats responses differently.
    */
   bool isScanSuccessful(APIResponse response, Map<String, dynamic> data) {
-    return response.isValid() &&
-        response.statusCode < 400 &&
-        response.isMap() &&
-        !data.containsKey("error");
+    if (!response.isValid() ||
+        response.statusCode >= 400 ||
+        !response.isMap() ||
+        data.containsKey("error")) {
+      return false;
+    }
+
+    if (barcodeOrderRefFromResponse(data) != null) {
+      return true;
+    }
+
+    return isBarcodeMatchResponse(data);
   }
 
   void _logScan(
@@ -176,7 +185,7 @@ class BarcodeHandler {
           "className": "${this}",
         },
       );
-    } else if (data.containsKey("success")) {
+    } else if (isBarcodeMatchResponse(data)) {
       await onBarcodeMatched(data);
     } else if ((response.statusCode >= 400) || data.containsKey("error")) {
       await onBarcodeUnknown(data);

@@ -1,6 +1,6 @@
 import "package:flutter/cupertino.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
-import "package:inventree/api_form.dart";
+import "package:inventree/widget/stock/stock_operation_form.dart";
 import "package:inventree/preferences.dart";
 import "package:one_context/one_context.dart";
 
@@ -131,11 +131,12 @@ class StockItemScanIntoLocationHandler extends BarcodeScanStockLocationHandler {
       // Override location with scanned value
       fields["location"]?["value"] = locationId;
 
-      launchApiForm(
+      launchStockOperationForm(
         OneContext().context!,
         L10().transferStock,
         InvenTreeStockItem.transferStockUrl(),
         fields,
+        stockItemPk: item.pk,
         method: "POST",
         icon: TablerIcons.transfer,
         onSuccess: (data) async {
@@ -248,11 +249,12 @@ class StockLocationScanInItemsHandler extends BarcodeScanStockItemHandler {
           // Override location with provided location value
           fields["location"]?["value"] = location.pk;
 
-          launchApiForm(
+          launchStockOperationForm(
             OneContext().context!,
             L10().transferStock,
             InvenTreeStockItem.transferStockUrl(),
             fields,
+            stockItemPk: item.pk,
             method: "POST",
             icon: TablerIcons.transfer,
             onSuccess: (data) async {

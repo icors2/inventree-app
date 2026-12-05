@@ -17,6 +17,7 @@ import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/refreshable_state.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/stock/stock_list.dart";
+import "package:inventree/widget/stock/stock_operation_form.dart";
 import "package:inventree/labels.dart";
 
 /*
@@ -267,15 +268,17 @@ class _LocationDisplayState extends RefreshableState<LocationDisplayWidget> {
       data["location"] = location!.pk;
     }
 
-    InvenTreeStockItem().createForm(
+    launchStockOperationForm(
       context,
       L10().stockItemCreate,
-      data: data,
-      fields: fields,
+      InvenTreeStockItem().URL,
+      fields,
+      modelData: data,
+      method: "POST",
       onSuccess: (result) async {
         InvenTreeStockItem.onCreated(
           context,
-          result as Map<String, dynamic>,
+          result,
           onMultiple: () => refresh(context),
         );
       },
