@@ -16,16 +16,16 @@ void main() {
 
     test("mergeStockNotesWithOrderRef empty ref leaves notes unchanged", () {
       expect(
-        mergeStockNotesWithOrderRef(orderRef: "  ", existingNotes: "Only notes"),
+        mergeStockNotesWithOrderRef(
+          orderRef: "  ",
+          existingNotes: "Only notes",
+        ),
         "Only notes",
       );
     });
 
     test("stockItemPksFromFormResponse uses fallback when needed", () {
-      expect(
-        stockItemPksFromFormResponse({}, fallbackPk: 42),
-        [42],
-      );
+      expect(stockItemPksFromFormResponse({}, fallbackPk: 42), [42]);
     });
 
     test("stockItemPksFromFormResponse collects results list", () {

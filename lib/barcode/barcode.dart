@@ -368,10 +368,7 @@ class BarcodeScanHandler extends BarcodeHandler {
 
     if (orderRef != null) {
       barcodeSuccessTone();
-      showSnackIcon(
-        L10().barcodeOrderRefRecognized(orderRef),
-        success: true,
-      );
+      showSnackIcon(L10().barcodeOrderRefRecognized(orderRef), success: true);
 
       if (hasContext()) {
         OneContext().pop();

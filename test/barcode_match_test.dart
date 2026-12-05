@@ -36,7 +36,13 @@ void main() {
     });
 
     test("boolean success still matches", () {
-      expect(isBarcodeMatchResponse({"success": true, "part": {"pk": 1}}), isTrue);
+      expect(
+        isBarcodeMatchResponse({
+          "success": true,
+          "part": {"pk": 1},
+        }),
+        isTrue,
+      );
     });
 
     test("error blocks match even with order_ref", () {
@@ -67,20 +73,25 @@ void main() {
       );
     });
 
-    test("onBarcodeMatched shows friendly message for string success", () async {
-      final handler = BarcodeScanHandler();
+    test(
+      "onBarcodeMatched shows friendly message for string success",
+      () async {
+        final handler = BarcodeScanHandler();
 
-      await handler.onBarcodeMatched({
-        "order_ref": "FAB0018526-003-0102",
-        "match_type": "order_ref",
-        "success": "Recognized order reference barcode",
-        "plugin": "ShopFloorBarcodePlugin",
-      });
+        await handler.onBarcodeMatched({
+          "order_ref": "FAB0018526-003-0102",
+          "match_type": "order_ref",
+          "success": "Recognized order reference barcode",
+          "plugin": "ShopFloorBarcodePlugin",
+        });
 
-      expect(
-        debugContains("showSnackIcon: 'Order reference recognized: FAB0018526-003-0102'"),
-        isTrue,
-      );
-    });
+        expect(
+          debugContains(
+            "showSnackIcon: 'Order reference recognized: FAB0018526-003-0102'",
+          ),
+          isTrue,
+        );
+      },
+    );
   });
 }

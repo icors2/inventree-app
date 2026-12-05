@@ -99,8 +99,9 @@ class StockOperationFormState extends APIFormWidgetState {
     bool anyFailure = false;
 
     for (final int pk in pks) {
-      final bool ok = await InvenTreeStockItem.fromJson({"pk": pk})
-          .mergeOrderRefMetadata(orderRef);
+      final bool ok = await InvenTreeStockItem.fromJson({
+        "pk": pk,
+      }).mergeOrderRefMetadata(orderRef);
 
       anyFailure |= !ok;
     }
