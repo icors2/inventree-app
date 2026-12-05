@@ -41,18 +41,10 @@ class BarcodeHandler {
    * Override where the handler treats responses differently.
    */
   bool isScanSuccessful(APIResponse response, Map<String, dynamic> data) {
-    if (!response.isValid() ||
-        response.statusCode >= 400 ||
-        !response.isMap() ||
-        data.containsKey("error")) {
-      return false;
-    }
-
-    if (barcodeOrderRefFromResponse(data) != null) {
-      return true;
-    }
-
-    return isBarcodeMatchResponse(data);
+    return response.isValid() &&
+        response.statusCode < 400 &&
+        response.isMap() &&
+        !data.containsKey("error");
   }
 
   void _logScan(
