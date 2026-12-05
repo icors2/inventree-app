@@ -22,6 +22,7 @@ import "package:inventree/barcode/intent_controller.dart";
 import "package:inventree/barcode/wedge_controller.dart";
 import "package:inventree/barcode/controller.dart";
 import "package:inventree/barcode/handler.dart";
+import "package:inventree/barcode/match.dart";
 import "package:inventree/barcode/tones.dart";
 
 import "package:inventree/inventree/company.dart";
@@ -363,22 +364,20 @@ class BarcodeScanHandler extends BarcodeHandler {
       }
     }
 
-    if (data.containsKey("order_ref")) {
-      final String orderRef = (data["order_ref"] ?? "").toString().trim();
+    final String? orderRef = barcodeOrderRefFromResponse(data);
 
-      if (orderRef.isNotEmpty) {
-        barcodeSuccessTone();
-        showSnackIcon(
-          L10().barcodeOrderRefRecognized(orderRef),
-          success: true,
-        );
+    if (orderRef != null) {
+      barcodeSuccessTone();
+      showSnackIcon(
+        L10().barcodeOrderRefRecognized(orderRef),
+        success: true,
+      );
 
-        if (OneContext.hasContext) {
-          OneContext().pop();
-        }
-
-        return;
+      if (hasContext()) {
+        OneContext().pop();
       }
+
+      return;
     }
 
     // A valid result has been found
