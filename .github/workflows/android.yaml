@@ -27,9 +27,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Read FVM config
         id: fvm-config-action
         uses: kuhnroyal/flutter-fvm-config-action@v2
@@ -42,7 +39,9 @@ jobs:
           cache: true
 
       - name: Accept Android licenses
-        run: yes | flutter doctor --android-licenses || true
+        run: |
+          yes | sdkmanager --licenses || true
+          yes | flutter doctor --android-licenses || true
 
       - name: Setup Gradle
         uses: gradle/gradle-build-action@v3
