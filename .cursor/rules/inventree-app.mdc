@@ -1,0 +1,10 @@
+---
+description: InvenTree Flutter fork — agent entry points and conventions
+alwaysApply: true
+---
+
+Read **AGENTS.md** for how to work in this repository and **AGENT_HANDOFF.md** for fork-specific CI, cloud setup, and upstream sync.
+
+- Target branch for PRs: `master` on **icors2/inventree-app** only (never open PRs against upstream inventree/inventree-app).
+- Flutter version is pinned in `.fvmrc`; use `fvm flutter` / `fvm dart` after install.
+- Android APK artifacts come from the **Android** GitHub Actions workflow.
