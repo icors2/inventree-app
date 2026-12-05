@@ -1,4 +1,4 @@
-# Build Android version of the app
+# Build Android APK for the InvenTree Flutter app (fork-friendly: artifacts + optional release signing)
 
 name: Android
 
@@ -9,51 +9,104 @@ on:
   push:
     branches:
       - master
-  
+    tags:
+      - "v*"
+  workflow_dispatch:
+
 jobs:
-
   build:
-    runs-on: macos-latest
-  
+    runs-on: ubuntu-latest
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Setup Java
-      uses: actions/setup-java@v3
-      with:
-        distribution: 'temurin'
-        java-version: '17'
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-    - name: Setup FVM
-      id: fvm-config-action
-      uses: kuhnroyal/flutter-fvm-config-action@v2
+      - name: Read FVM config
+        id: fvm-config-action
+        uses: kuhnroyal/flutter-fvm-config-action@v2
 
-    - uses: subosito/flutter-action@v2
-      with:
-        flutter-version: ${{ steps.fvm-config-action.outputs.FLUTTER_VERSION }}
-        channel: ${{ steps.fvm-config-action.outputs.FLUTTER_CHANNEL }}
-        cache: false
-        cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
-        cache-path: "${{ runner.tool_cache }}/flutter/:channel:-:version:-:arch:"
-        pub-cache-key: "flutter-pub:os:-:channel:-:version:-:arch:-:hash:"
-        pub-cache-path: "${{ runner.tool_cache }}/flutter/:channel:-:version:-:arch:"
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm-config-action.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm-config-action.outputs.FLUTTER_CHANNEL }}
+          cache: true
 
-    - run: flutter --version
+      - name: Accept Android licenses
+        run: |
+          yes | sdkmanager --licenses || true
+          yes | flutter doctor --android-licenses || true
 
-    - name: Setup Gradle
-      uses: gradle/gradle-build-action@v2.4.2
-      with:
-        gradle-version: 8.11.1
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: 8.11.1
 
-    - name: Collect Translation Files
-      run: |
-        cd lib/l10n
-        python3 collect_translations.py
+      - name: Collect translation files
+        run: |
+          cd lib/l10n
+          python3 collect_translations.py
 
-    - name: Build for Android
-      run: |
-        dart pub global activate fvm
-        fvm install
-        fvm flutter pub get
-        fvm flutter build apk --debug
+      - name: Install FVM and dependencies
+        run: |
+          dart pub global activate fvm
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+          fvm install
+          fvm flutter pub get
+
+      - name: Configure release keystore (optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$STORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+            {
+              echo "storePassword=$STORE_PASSWORD"
+              echo "keyPassword=$KEY_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "storeFile=upload-keystore.jks"
+            } > android/key.properties
+            echo "Release keystore configured from repository secrets."
+          else
+            echo "No signing secrets present; release builds use debug signing fallback."
+          fi
+
+      - name: Build APK
+        run: |
+          if [ -f android/key.properties ]; then
+            fvm flutter build apk --release --no-tree-shake-icons
+            APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+            ARTIFACT_NAME="inventree-app-release.apk"
+          else
+            fvm flutter build apk --debug --no-tree-shake-icons
+            APK_PATH="build/app/outputs/flutter-apk/app-debug.apk"
+            ARTIFACT_NAME="inventree-app-debug.apk"
+          fi
+          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.APK_PATH }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.APK_PATH }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
