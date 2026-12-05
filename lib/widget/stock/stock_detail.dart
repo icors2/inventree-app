@@ -11,7 +11,7 @@ import "package:inventree/inventree/attachment.dart";
 import "package:inventree/inventree/sales_order.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/api.dart";
-import "package:inventree/api_form.dart";
+import "package:inventree/widget/stock/stock_operation_form.dart";
 import "package:inventree/labels.dart";
 import "package:inventree/preferences.dart";
 
@@ -372,11 +372,12 @@ class _StockItemDisplayState extends RefreshableState<StockDetailWidget> {
       "notes": {},
     };
 
-    launchApiForm(
+    launchStockOperationForm(
       context,
       L10().addStock,
       InvenTreeStockItem.addStockUrl(),
       fields,
+      stockItemPk: widget.item.pk,
       method: "POST",
       icon: TablerIcons.circle_plus,
       onSuccess: (data) async {
@@ -407,11 +408,12 @@ class _StockItemDisplayState extends RefreshableState<StockDetailWidget> {
       "notes": {},
     };
 
-    launchApiForm(
+    launchStockOperationForm(
       context,
       L10().removeStock,
       InvenTreeStockItem.removeStockUrl(),
       fields,
+      stockItemPk: widget.item.pk,
       method: "POST",
       icon: TablerIcons.circle_minus,
       onSuccess: (data) async {
@@ -437,11 +439,12 @@ class _StockItemDisplayState extends RefreshableState<StockDetailWidget> {
       "notes": {},
     };
 
-    launchApiForm(
+    launchStockOperationForm(
       context,
       L10().countStock,
       InvenTreeStockItem.countStockUrl(),
       fields,
+      stockItemPk: widget.item.pk,
       method: "POST",
       icon: TablerIcons.clipboard_check,
       onSuccess: (data) async {
@@ -457,11 +460,12 @@ class _StockItemDisplayState extends RefreshableState<StockDetailWidget> {
   Future<void> _transferStockDialog(BuildContext context) async {
     Map<String, dynamic> fields = await widget.item.transferFields();
 
-    launchApiForm(
+    launchStockOperationForm(
       context,
       L10().transferStock,
       InvenTreeStockItem.transferStockUrl(),
       fields,
+      stockItemPk: widget.item.pk,
       method: "POST",
       icon: TablerIcons.transfer,
       onSuccess: (data) async {
@@ -693,6 +697,16 @@ class _StockItemDisplayState extends RefreshableState<StockDetailWidget> {
           title: Text(L10().batchCode),
           subtitle: Text(widget.item.batch),
           leading: Icon(TablerIcons.clipboard_text),
+        ),
+      );
+    }
+
+    if (widget.item.orderRef.isNotEmpty) {
+      tiles.add(
+        ListTile(
+          title: Text(L10().orderRefMoSo),
+          subtitle: Text(widget.item.orderRef),
+          leading: Icon(TablerIcons.file_barcode),
         ),
       );
     }

@@ -363,6 +363,24 @@ class BarcodeScanHandler extends BarcodeHandler {
       }
     }
 
+    if (data.containsKey("order_ref")) {
+      final String orderRef = (data["order_ref"] ?? "").toString().trim();
+
+      if (orderRef.isNotEmpty) {
+        barcodeSuccessTone();
+        showSnackIcon(
+          L10().barcodeOrderRefRecognized(orderRef),
+          success: true,
+        );
+
+        if (OneContext.hasContext) {
+          OneContext().pop();
+        }
+
+        return;
+      }
+    }
+
     // A valid result has been found
     if (pk > 0 && model.isNotEmpty) {
       barcodeSuccessTone();
@@ -432,6 +450,48 @@ class BarcodeScanHandler extends BarcodeHandler {
 /*
  * Barcode handler for finding a "unique" barcode (one that does not match an item in the database)
  */
+/*
+ * Accept the scanned barcode string as-is (no server lookup), for free-text fields.
+ */
+class RawBarcodeCaptureHandler extends BarcodeHandler {
+  RawBarcodeCaptureHandler(this.callback, {this.overlayText = ""});
+
+  final Function(String) callback;
+  final String overlayText;
+
+  @override
+  String getOverlayText(BuildContext context) {
+    if (overlayText.isNotEmpty) {
+      return overlayText;
+    }
+
+    return L10().barcodeScanOrderRef;
+  }
+
+  @override
+  Future<void> processBarcode(
+    String barcode, {
+    String url = "barcode/",
+    Map<String, dynamic> extra_data = const {},
+  }) async {
+    barcode = barcode.trim();
+
+    if (barcode.isEmpty) {
+      barcodeFailureTone();
+      showSnackIcon(L10().barcodeError, success: false);
+      return;
+    }
+
+    barcodeSuccessTone();
+
+    if (OneContext.hasContext) {
+      OneContext().pop();
+    }
+
+    callback(barcode);
+  }
+}
+
 class UniqueBarcodeHandler extends BarcodeHandler {
   UniqueBarcodeHandler(this.callback, {this.overlayText = ""});
 

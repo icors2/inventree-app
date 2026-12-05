@@ -145,6 +145,9 @@ class APIFormField {
 
   bool get multiline => (getParameter("multiline") ?? false) as bool;
 
+  /// When true, the field is shown in the form but omitted from the API payload.
+  bool get clientOnly => (getParameter("client_only") ?? false) as bool;
+
   // Get the "value" as a string (look for "default" if not available)
   dynamic get value => data["value"] ?? data["instance_value"] ?? defaultValue;
 
@@ -414,6 +417,8 @@ class APIFormField {
         return _constructDateField();
       case "barcode":
         return _constructBarcodeField(context);
+      case "order_ref":
+        return _constructOrderRefField(context);
       default:
         return ListTile(
           title: Text(
@@ -422,6 +427,48 @@ class APIFormField {
           ),
         );
     }
+  }
+
+  Widget _constructOrderRefField(BuildContext context) {
+    final TextEditingController controller = TextEditingController(
+      text: (value ?? "").toString(),
+    );
+
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: _labelStyle(),
+        helperText: helpText,
+        helperStyle: _helperStyle(),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextFormField(
+              controller: controller,
+              decoration: const InputDecoration(border: InputBorder.none),
+              onChanged: (text) {
+                setFieldValue(text);
+              },
+            ),
+          ),
+          IconButton(
+            icon: Icon(TablerIcons.qrcode),
+            tooltip: L10().barcodeScanOrderRef,
+            onPressed: () async {
+              scanBarcode(
+                context,
+                handler: RawBarcodeCaptureHandler((String barcode) {
+                  controller.text = barcode;
+                  setFieldValue(barcode);
+                }),
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   // Field for capturing a barcode
@@ -1398,6 +1445,15 @@ class APIFormWidgetState extends State<APIFormWidget> {
     setState(() {});
   }
 
+  /// Adjust the payload immediately before HTTP submit (subclass hook).
+  void preprocessSubmitData(Map<String, dynamic> data) {}
+
+  /// Run after a successful submit, before the form is closed (subclass hook).
+  Future<void> postProcessSuccess(
+    Map<String, dynamic> submitted,
+    Map<String, dynamic> response,
+  ) async {}
+
   Future<void> handleSuccess(
     Map<String, dynamic> submittedData,
     Map<String, dynamic> responseData,
@@ -1631,7 +1687,7 @@ class APIFormWidgetState extends State<APIFormWidget> {
     // Iterate through and find "simple" top-level fields
 
     for (var field in formFields) {
-      if (field.readOnly) {
+      if (field.readOnly || field.clientOnly) {
         continue;
       }
 
@@ -1669,6 +1725,8 @@ class APIFormWidgetState extends State<APIFormWidget> {
       return;
     }
 
+    preprocessSubmitData(data);
+
     // An "empty" URL means we don't want to submit the form anywhere
     // Perhaps we just want to process the data?
     if (widget.url.isEmpty) {
@@ -1688,7 +1746,9 @@ class APIFormWidgetState extends State<APIFormWidget> {
       case 200:
       case 201:
         // Form was successfully validated by the server
-        handleSuccess(data, formResponseData(response));
+        final Map<String, dynamic> responseData = formResponseData(response);
+        await postProcessSuccess(data, responseData);
+        handleSuccess(data, responseData);
 
         return;
       case 400:

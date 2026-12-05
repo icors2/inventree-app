@@ -259,6 +259,18 @@
   "barcodeScanLocation": "Scan stock location",
   "@barcodeScanLocation": {},
 
+  "barcodeScanOrderRef": "Scan MO/SO order barcode",
+  "@barcodeScanOrderRef": {},
+
+  "barcodeOrderRefRecognized": "Order reference recognized: {orderRef}",
+  "@barcodeOrderRefRecognized": {
+    "placeholders": {
+      "orderRef": {
+        "type": "String"
+      }
+    }
+  },
+
   "barcodeScanLog": "Barcode Scan Log",
   "@barcodeScanLog": {},
 
@@ -1048,6 +1060,17 @@
   "@notes": {
     "description": "Notes"
   },
+
+  "orderRefMoSo": "MO/SO Number",
+  "@orderRefMoSo": {
+    "description": "Optional manufacturing or sales order line reference on stock operations"
+  },
+
+  "orderRefMoSoDetail": "Optional order line reference (e.g. from a placard barcode)",
+  "@orderRefMoSoDetail": {},
+
+  "orderRefMetadataFailed": "Stock updated, but the order reference could not be saved",
+  "@orderRefMetadataFailed": {},
 
   "noNotesFound": "No notes found",
   "@noNotesFound": {},

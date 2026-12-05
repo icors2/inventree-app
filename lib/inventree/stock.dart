@@ -7,6 +7,7 @@ import "package:inventree/l10.dart";
 
 import "package:inventree/inventree/part.dart";
 import "package:inventree/inventree/model.dart";
+import "package:inventree/inventree/stock_order_ref.dart";
 import "package:inventree/widget/stock/location_display.dart";
 import "package:inventree/widget/stock/stock_detail.dart";
 import "package:inventree/widget/snacks.dart";
@@ -293,6 +294,58 @@ class InvenTreeStockItem extends InvenTreeModel {
   String get packaging => getString("packaging");
 
   String get batch => getString("batch");
+
+  /// MO/SO order line reference from plugin metadata (key `order_ref`).
+  String get orderRef {
+    final dynamic meta = jsondata["metadata"];
+
+    if (meta is Map && meta[stockOrderRefMetadataKey] != null) {
+      return meta[stockOrderRefMetadataKey].toString();
+    }
+
+    return "";
+  }
+
+  /// API path for PATCH-merge of instance metadata (see InvenTree MetadataMixin).
+  String get metadataUrl {
+    if (api.apiVersion >= 436) {
+      return "metadata/$MODEL_TYPE/$pk/";
+    }
+
+    return "stock/$pk/metadata/";
+  }
+
+  /// Merge `order_ref` into server-side StockItem metadata without overwriting other keys.
+  Future<bool> mergeOrderRefMetadata(String orderRef) async {
+    final String value = orderRef.trim();
+
+    if (pk <= 0 || value.isEmpty) {
+      return true;
+    }
+
+    final APIResponse response = await api.patch(
+      metadataUrl,
+      body: {
+        "metadata": {stockOrderRefMetadataKey: value},
+      },
+      expectedStatusCode: null,
+    );
+
+    if (!response.isValid()) {
+      return false;
+    }
+
+    switch (response.statusCode) {
+      case 200:
+      case 201:
+        return true;
+      case 403:
+      case 404:
+        return false;
+      default:
+        return false;
+    }
+  }
 
   int get partId => getInt("part");
 
