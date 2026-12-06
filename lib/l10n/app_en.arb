@@ -1072,6 +1072,70 @@
   "orderRefMetadataFailed": "Stock updated, but the order reference could not be saved",
   "@orderRefMetadataFailed": {},
 
+  "quickCountTitle": "Quick Count",
+  "@quickCountTitle": {
+    "description": "Shop-floor cycle count flow on the home screen"
+  },
+
+  "quickCountScanPart": "Scan part barcode (several barcodes = placard)",
+  "@quickCountScanPart": {},
+
+  "quickCountScanPartFirst": "Scan the part barcode first (not only the order barcode)",
+  "@quickCountScanPartFirst": {},
+
+  "quickCountScanOrder": "Scan MO/SO barcode",
+  "@quickCountScanOrder": {},
+
+  "quickCountPlacardFailed": "Could not read part and order from this placard",
+  "@quickCountPlacardFailed": {},
+
+  "quickCountLocationRequired": "Choose or scan a stock location",
+  "@quickCountLocationRequired": {},
+
+  "quickCountLocationHint": "Scan or pick a location",
+  "@quickCountLocationHint": {},
+
+  "quickCountPickLocation": "Pick location",
+  "@quickCountPickLocation": {},
+
+  "quickCountQuantityRequired": "Enter a quantity greater than zero",
+  "@quickCountQuantityRequired": {},
+
+  "quickCountNoSerialized": "Quick Count does not support serialized or trackable parts",
+  "@quickCountNoSerialized": {},
+
+  "quickCountNoStockToRemove": "No matching stock at this location to subtract from",
+  "@quickCountNoStockToRemove": {},
+
+  "quickCountInsufficientStock": "Not enough quantity in the matching stock item",
+  "@quickCountInsufficientStock": {},
+
+  "quickCountAdd": "Add",
+  "@quickCountAdd": {},
+
+  "quickCountSubtract": "Subtract",
+  "@quickCountSubtract": {},
+
+  "quickCountCommit": "Apply",
+  "@quickCountCommit": {},
+
+  "quickCountRescanPart": "Scan another part",
+  "@quickCountRescanPart": {},
+
+  "quickCountAdded": "Added {quantity}",
+  "@quickCountAdded": {
+    "placeholders": {
+      "quantity": {"type": "String"}
+    }
+  },
+
+  "quickCountRemoved": "Removed {quantity}",
+  "@quickCountRemoved": {
+    "placeholders": {
+      "quantity": {"type": "String"}
+    }
+  },
+
   "noNotesFound": "No notes found",
   "@noNotesFound": {},
 
