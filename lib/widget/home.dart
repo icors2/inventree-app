@@ -32,6 +32,9 @@ import "package:inventree/widget/refreshable_state.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/company/company_list.dart";
 
+/// Home screen tile that opens the camera-based Quick Count flow (widget tests skip).
+const Key kHomeQuickCountTileKey = Key("homeQuickCountTile");
+
 /*
  * Build a small count badge with the given background/foreground colors,
  * or null if there is nothing to show.
@@ -500,6 +503,7 @@ class _InvenTreeHomePageState extends State<InvenTreeHomePage>
     BuildContext context,
     String label,
     IconData icon, {
+    Key? tileKey,
     Function()? callback,
     String role = "",
     String permission = "",
@@ -518,6 +522,7 @@ class _InvenTreeHomePageState extends State<InvenTreeHomePage>
         margin: EdgeInsets.all(5),
         child: Align(
           child: ListTile(
+            key: tileKey,
             leading: Icon(
               icon,
               color: connected && allowed ? COLOR_ACTION : COLOR_GRAY_LIGHT,
@@ -586,6 +591,7 @@ class _InvenTreeHomePageState extends State<InvenTreeHomePage>
           context,
           L10().quickCountTitle,
           TablerIcons.clipboard_check,
+          tileKey: kHomeQuickCountTileKey,
           callback: () {
             launchQuickCount(context);
           },

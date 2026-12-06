@@ -14,14 +14,26 @@ final RegExp quickCountOrderRefPattern = RegExp(
   r"^[A-Z]{2,8}\d{7}-\d{3}-\d{2,4}$",
 );
 
+/// Trim, uppercase, and strip Code 39 start/stop asterisks when present.
+String normalizeQuickCountBarcode(String raw) {
+  String value = raw.trim();
+
+  if (value.length >= 2 && value.startsWith("*") && value.endsWith("*")) {
+    value = value.substring(1, value.length - 1).trim();
+  }
+
+  return value.toUpperCase();
+}
+
 bool isQuickCountOrderRefBarcode(String value) {
-  return quickCountOrderRefPattern.hasMatch(value.trim());
+  return quickCountOrderRefPattern.hasMatch(normalizeQuickCountBarcode(value));
 }
 
 /// Prefer the longest / most specific order barcode when several are visible.
 String? pickQuickCountOrderRef(Iterable<String> barcodes) {
   final List<String> matches = barcodes
-      .map((b) => b.trim())
+      .map(normalizeQuickCountBarcode)
+      .where((b) => b.isNotEmpty)
       .where(isQuickCountOrderRefBarcode)
       .toList();
 
@@ -70,17 +82,17 @@ Future<Map<String, dynamic>?> quickCountPostBarcode(String barcode) async {
 
 /// Resolve a scanned value to an MO/SO string (regex or server plugin).
 Future<String?> resolveQuickCountOrderRef(String barcode) async {
-  final String trimmed = barcode.trim();
+  final String normalized = normalizeQuickCountBarcode(barcode);
 
-  if (trimmed.isEmpty) {
+  if (normalized.isEmpty) {
     return null;
   }
 
-  if (isQuickCountOrderRefBarcode(trimmed)) {
-    return trimmed;
+  if (isQuickCountOrderRefBarcode(normalized)) {
+    return normalized;
   }
 
-  final Map<String, dynamic>? data = await quickCountPostBarcode(trimmed);
+  final Map<String, dynamic>? data = await quickCountPostBarcode(normalized);
 
   if (data == null) {
     return null;
@@ -101,29 +113,37 @@ class QuickCountScanResult {
   final String partName;
 }
 
-/// Interpret several barcodes from one camera frame (placard scan).
-Future<QuickCountScanResult?> resolveQuickCountPlacard(
-  List<String> barcodes,
+/// Resolve part (server) and MO/SO (local regex first) from gathered placard scans.
+Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
+  Iterable<String> rawBarcodes,
 ) async {
-  final Set<String> unique = barcodes
-      .map((b) => b.trim())
-      .where((b) => b.isNotEmpty)
-      .toSet();
+  final Map<String, String> rawByNormalized = {};
 
-  if (unique.length < 2) {
+  for (final String raw in rawBarcodes) {
+    final String normalized = normalizeQuickCountBarcode(raw);
+
+    if (normalized.isEmpty) {
+      continue;
+    }
+
+    rawByNormalized.putIfAbsent(normalized, () => raw.trim());
+  }
+
+  if (rawByNormalized.isEmpty) {
     return null;
   }
 
-  final String? orderRef = pickQuickCountOrderRef(unique);
-  final Iterable<String> remainder = unique.where(
-    (code) => !isQuickCountOrderRefBarcode(code),
-  );
+  final String orderRef = pickQuickCountOrderRef(rawByNormalized.keys) ?? "";
 
   int? partPk;
   String partName = "";
 
-  for (final String code in remainder) {
-    final Map<String, dynamic>? data = await quickCountPostBarcode(code);
+  for (final MapEntry<String, String> entry in rawByNormalized.entries) {
+    if (isQuickCountOrderRefBarcode(entry.key)) {
+      continue;
+    }
+
+    final Map<String, dynamic>? data = await quickCountPostBarcode(entry.value);
 
     if (data == null) {
       continue;
@@ -142,8 +162,9 @@ Future<QuickCountScanResult?> resolveQuickCountPlacard(
     partPk = pk;
 
     final dynamic part = data[InvenTreePart.MODEL_TYPE];
-    if (part is Map && part["name"] != null) {
-      partName = part["name"].toString();
+
+    if (part is Map) {
+      partName = (part["full_name"] ?? part["name"] ?? "").toString();
     }
   }
 
@@ -153,7 +174,7 @@ Future<QuickCountScanResult?> resolveQuickCountPlacard(
 
   return QuickCountScanResult(
     partPk: partPk,
-    orderRef: orderRef ?? "",
+    orderRef: orderRef,
     partName: partName,
   );
 }

@@ -1,14 +1,9 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
-import "package:one_context/one_context.dart";
-
 import "package:inventree/api.dart";
-import "package:inventree/helpers.dart";
 import "package:inventree/barcode/barcode.dart";
-import "package:inventree/barcode/camera_controller.dart";
-import "package:inventree/barcode/handler.dart";
-import "package:inventree/barcode/match.dart";
+import "package:inventree/widget/stock/quick_count_placard_scanner.dart";
 import "package:inventree/barcode/stock.dart";
 import "package:inventree/barcode/tones.dart";
 import "package:inventree/inventree/part.dart";
@@ -37,7 +32,9 @@ Future<void> launchQuickCount(BuildContext context) async {
   }
 
   final QuickCountScanResult? scan = await Navigator.of(context).push(
-    MaterialPageRoute(builder: (context) => const QuickCountPartScannerPage()),
+    MaterialPageRoute(
+      builder: (context) => const QuickCountCameraScannerPage(),
+    ),
   );
 
   if (scan == null || !context.mounted) {
@@ -49,98 +46,6 @@ Future<void> launchQuickCount(BuildContext context) async {
       builder: (context) => QuickCountFormPage(initialScan: scan),
     ),
   );
-}
-
-class QuickCountPartScannerPage extends StatefulWidget {
-  const QuickCountPartScannerPage({super.key});
-
-  @override
-  State<QuickCountPartScannerPage> createState() =>
-      _QuickCountPartScannerPageState();
-}
-
-class _QuickCountPartScannerPageState extends State<QuickCountPartScannerPage> {
-  void _finish(QuickCountScanResult result) {
-    if (!mounted) {
-      return;
-    }
-
-    Navigator.of(context).pop(result);
-  }
-
-  Future<bool> _onMultipleBarcodes(List<String> barcodes) async {
-    showLoadingOverlay();
-
-    QuickCountScanResult? placard;
-
-    try {
-      placard = await resolveQuickCountPlacard(barcodes);
-    } finally {
-      hideLoadingOverlay();
-    }
-
-    if (placard == null) {
-      showSnackIcon(L10().quickCountPlacardFailed, success: false);
-      return false;
-    }
-
-    barcodeSuccessTone();
-    _finish(placard);
-
-    return true;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return CameraBarcodeController(
-      _QuickCountPartScanHandler(onPart: _finish),
-      onMultipleBarcodes: _onMultipleBarcodes,
-    );
-  }
-}
-
-class _QuickCountPartScanHandler extends BarcodeHandler {
-  _QuickCountPartScanHandler({required this.onPart});
-
-  final void Function(QuickCountScanResult result) onPart;
-
-  @override
-  String getOverlayText(BuildContext context) => L10().quickCountScanPart;
-
-  @override
-  Future<void> onBarcodeMatched(Map<String, dynamic> data) async {
-    final String? orderRef = barcodeOrderRefFromResponse(data);
-
-    final int partPk = partPkFromBarcodeResponse(data) ?? -1;
-
-    if (partPk > 0) {
-      barcodeSuccessTone();
-
-      String partName = "";
-      final dynamic part = data[InvenTreePart.MODEL_TYPE];
-
-      if (part is Map) {
-        partName = (part["full_name"] ?? part["name"] ?? "").toString();
-      }
-
-      onPart(
-        QuickCountScanResult(
-          partPk: partPk,
-          orderRef: orderRef ?? "",
-          partName: partName,
-        ),
-      );
-
-      return;
-    }
-
-    if (orderRef != null) {
-      showSnackIcon(L10().quickCountScanPartFirst, success: false);
-      return;
-    }
-
-    await onBarcodeUnknown(data);
-  }
 }
 
 class QuickCountFormPage extends StatefulWidget {
@@ -278,28 +183,29 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
   }
 
   Future<void> _scanOrderRef() async {
-    await scanBarcode(
-      context,
-      handler: _QuickCountOrderRefHandler(
-        onOrderRef: (String value) {
-          if (!mounted) {
-            return;
-          }
-
-          setState(() {
-            _orderRefController.text = value;
-          });
-
-          _quantityFocus.requestFocus();
-        },
+    final String? orderRef = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (context) => const QuickCountCameraScannerPage(
+          mode: QuickCountCameraScanMode.orderRefOnly,
+        ),
       ),
     );
+
+    if (orderRef == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _orderRefController.text = orderRef;
+    });
+
+    _quantityFocus.requestFocus();
   }
 
   Future<void> _rescanPart() async {
     final QuickCountScanResult? scan = await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const QuickCountPartScannerPage(),
+        builder: (context) => const QuickCountCameraScannerPage(),
       ),
     );
 
@@ -503,6 +409,7 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
               helperText: L10().orderRefMoSoDetail,
               suffixIcon: IconButton(
                 icon: const Icon(TablerIcons.barcode),
+                tooltip: L10().quickCountScanOrder,
                 onPressed: _scanOrderRef,
               ),
             ),
@@ -585,54 +492,5 @@ class _QuickCountLocationHandler extends BarcodeScanStockLocationHandler {
     }
 
     return false;
-  }
-}
-
-class _QuickCountOrderRefHandler extends BarcodeHandler {
-  _QuickCountOrderRefHandler({required this.onOrderRef});
-
-  final void Function(String orderRef) onOrderRef;
-
-  @override
-  String getOverlayText(BuildContext context) => L10().quickCountScanOrder;
-
-  @override
-  Future<void> onBarcodeMatched(Map<String, dynamic> data) async {
-    final String? fromPlugin = barcodeOrderRefFromResponse(data);
-
-    if (fromPlugin != null) {
-      barcodeSuccessTone();
-      onOrderRef(fromPlugin);
-
-      if (hasContext()) {
-        OneContext().pop();
-      }
-
-      return;
-    }
-
-    await onBarcodeUnknown(data);
-  }
-
-  @override
-  Future<void> processBarcode(
-    String barcode, {
-    String url = "barcode/",
-    Map<String, dynamic> extra_data = const {},
-  }) async {
-    final String? direct = await resolveQuickCountOrderRef(barcode);
-
-    if (direct != null) {
-      barcodeSuccessTone();
-      onOrderRef(direct);
-
-      if (hasContext()) {
-        OneContext().pop();
-      }
-
-      return;
-    }
-
-    await super.processBarcode(barcode, url: url, extra_data: extra_data);
   }
 }
