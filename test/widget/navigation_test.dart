@@ -52,7 +52,23 @@ void main() {
         tester,
         home,
         links: () => find
-            .descendant(of: find.byType(Card), matching: find.byType(ListTile))
+            .descendant(
+              of: find.byType(Card),
+              matching: find.byElementPredicate((element) {
+                final Widget widget = element.widget;
+
+                if (widget is! ListTile) {
+                  return false;
+                }
+
+                // Opens the camera barcode scanner (no platform channel in tests).
+                if (widget.key == kHomeQuickCountTileKey) {
+                  return false;
+                }
+
+                return true;
+              }),
+            )
             .hitTestable(),
       );
     });
