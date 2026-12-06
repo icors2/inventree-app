@@ -86,6 +86,28 @@ android {
     }
 }
 
+// Keep generated l10n inputs in sync after pulls (collected/*.arb is not in git).
+// New strings in lib/l10n/app_en.arb are not visible to codegen until collect runs.
+def syncTranslations = tasks.register("syncInventreeTranslations") {
+    doLast {
+        def repoRoot = rootProject.projectDir.parentFile
+        def script = new File(repoRoot, "lib/l10n/collect_translations.py")
+
+        if (!script.exists()) {
+            throw new GradleException("Missing translation collector: " + script)
+        }
+
+        exec {
+            workingDir repoRoot
+            commandLine "python3", script.absolutePath
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncTranslations)
+}
+
 flutter {
     source '../..'
 }
