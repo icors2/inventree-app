@@ -22,8 +22,15 @@ import "package:inventree/barcode/scan_selection.dart";
  * Under the hood it uses the qr_code_scanner package.
  */
 class CameraBarcodeController extends InvenTreeBarcodeController {
-  const CameraBarcodeController(BarcodeHandler handler, {Key? key})
-    : super(handler, key: key);
+  const CameraBarcodeController(
+    BarcodeHandler handler, {
+    Key? key,
+    this.onMultipleBarcodes,
+  }) : super(handler, key: key);
+
+  /// When several barcodes are in the scan window, called with every decoded
+  /// value. Return true if the capture was handled (skip single-barcode select).
+  final Future<bool> Function(List<String> barcodes)? onMultipleBarcodes;
 
   @override
   State<StatefulWidget> createState() => _CameraBarcodeControllerState();
@@ -154,6 +161,32 @@ class _CameraBarcodeControllerState extends InvenTreeBarcodeControllerState {
         multiple_barcodes = false;
       });
       return;
+    }
+
+    final List<String> allValues = <String>[];
+
+    for (final Barcode code in result.barcodes) {
+      final String value = scannedValue(code).trim();
+
+      if (value.isNotEmpty) {
+        allValues.add(value);
+      }
+    }
+
+    final CameraBarcodeController cameraWidget = widget as CameraBarcodeController;
+
+    if (allValues.length > 1 && cameraWidget.onMultipleBarcodes != null) {
+      pauseScan();
+
+      final bool handled = await cameraWidget.onMultipleBarcodes!(allValues);
+
+      if (handled) {
+        return;
+      }
+
+      if (mounted) {
+        await resumeScan();
+      }
     }
 
     // With several barcodes in view, use the one the user is aiming at

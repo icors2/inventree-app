@@ -43,6 +43,7 @@ const String INV_PART_SHOW_REQUIREMENTS = "partShowRequirements";
 // Stock settings
 const String INV_STOCK_SHOW_TESTS = "stockShowTests";
 const String INV_STOCK_CONFIRM_SCAN = "stockConfirmScan";
+const String INV_QUICK_COUNT_LAST_LOCATION = "quickCountLastLocation";
 
 // Purchase order settings
 const String INV_PO_ENABLE = "poEnable";

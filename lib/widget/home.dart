@@ -22,6 +22,7 @@ import "package:inventree/widget/order/so_shipment_list.dart";
 import "package:inventree/widget/part/category_display.dart";
 import "package:inventree/widget/drawer.dart";
 import "package:inventree/widget/stock/location_display.dart";
+import "package:inventree/widget/stock/quick_count.dart";
 import "package:inventree/widget/part/part_list.dart";
 import "package:inventree/widget/order/purchase_order_list.dart";
 import "package:inventree/widget/order/sales_order_list.dart";
@@ -573,6 +574,20 @@ class _InvenTreeHomePageState extends State<InvenTreeHomePage>
           TablerIcons.bell,
           callback: () {
             _showStarredParts(context);
+          },
+        ),
+      );
+    }
+
+    // Quick Count (shop-floor cycle counting)
+    if (InvenTreeStockItem().canCreate && InvenTreePart().canView) {
+      tiles.add(
+        _listTile(
+          context,
+          L10().quickCountTitle,
+          TablerIcons.clipboard_check,
+          callback: () {
+            launchQuickCount(context);
           },
         ),
       );

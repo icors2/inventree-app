@@ -35,7 +35,10 @@ class PaginatedStockLocationList extends PaginatedSearchWidget {
   const PaginatedStockLocationList(
     Map<String, String> filters, {
     String title = "",
+    this.onPick,
   }) : super(filters: filters, title: title);
+
+  final void Function(InvenTreeStockLocation location)? onPick;
 
   @override
   String get searchTitle => title.isNotEmpty ? title : L10().stockLocations;
@@ -95,7 +98,12 @@ class _PaginatedStockLocationListState
       trailing: LargeText("${location.itemcount}", size: 14),
       leading: location.customIcon == null ? null : Icon(location.customIcon),
       onTap: () {
-        location.goToDetailPage(context);
+        if (widget.onPick != null) {
+          widget.onPick!(location);
+          Navigator.pop(context, location);
+        } else {
+          location.goToDetailPage(context);
+        }
       },
     );
   }
