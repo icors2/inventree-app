@@ -105,7 +105,10 @@ class QuickCountScanResult {
 Future<QuickCountScanResult?> resolveQuickCountPlacard(
   List<String> barcodes,
 ) async {
-  final Set<String> unique = barcodes.map((b) => b.trim()).where((b) => b.isNotEmpty).toSet();
+  final Set<String> unique = barcodes
+      .map((b) => b.trim())
+      .where((b) => b.isNotEmpty)
+      .toSet();
 
   if (unique.length < 2) {
     return null;
@@ -206,11 +209,7 @@ Future<List<InvenTreeStockItem>> listQuickCountStockCandidates({
   required int locationId,
 }) async {
   final List<InvenTreeModel> raw = await InvenTreeStockItem().list(
-    filters: {
-      "part": "$partId",
-      "location": "$locationId",
-      "in_stock": "true",
-    },
+    filters: {"part": "$partId", "location": "$locationId", "in_stock": "true"},
   );
 
   final List<InvenTreeStockItem> items = [];

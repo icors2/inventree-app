@@ -60,6 +60,9 @@ jobs:
           fvm install
           fvm flutter pub get
 
+      - name: Generate localizations
+        run: fvm flutter gen-l10n
+
       - name: Configure release keystore (optional)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

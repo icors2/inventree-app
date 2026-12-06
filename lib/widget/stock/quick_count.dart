@@ -206,7 +206,9 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
     }
 
     if (mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _focusAfterLocation());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _focusAfterLocation(),
+      );
     }
   }
 
@@ -253,10 +255,10 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
   Future<void> _pickLocation() async {
     final InvenTreeStockLocation? picked = await Navigator.of(context)
         .push<InvenTreeStockLocation>(
-      MaterialPageRoute(
-        builder: (context) => const QuickCountLocationPickerPage(),
-      ),
-    );
+          MaterialPageRoute(
+            builder: (context) => const QuickCountLocationPickerPage(),
+          ),
+        );
 
     if (picked == null || !mounted) {
       return;
@@ -296,7 +298,9 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
 
   Future<void> _rescanPart() async {
     final QuickCountScanResult? scan = await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const QuickCountPartScannerPage()),
+      MaterialPageRoute(
+        builder: (context) => const QuickCountPartScannerPage(),
+      ),
     );
 
     if (scan == null || !mounted) {

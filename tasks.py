@@ -30,6 +30,7 @@ def translate(c):
 
     python = "python3" if sys.platform.lower() == "darwin" else "python"
     c.run(f'cd "{l10_dir}" && {python} collect_translations.py')
+    c.run("fvm flutter gen-l10n")
 
 
 @task(pre=[clean, update, translate])

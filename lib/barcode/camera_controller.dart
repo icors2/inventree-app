@@ -173,7 +173,8 @@ class _CameraBarcodeControllerState extends InvenTreeBarcodeControllerState {
       }
     }
 
-    final CameraBarcodeController cameraWidget = widget as CameraBarcodeController;
+    final CameraBarcodeController cameraWidget =
+        widget as CameraBarcodeController;
 
     if (allValues.length > 1 && cameraWidget.onMultipleBarcodes != null) {
       pauseScan();
