@@ -12,6 +12,18 @@ void main() {
       expect(isQuickCountOrderRefBarcode("ANX70LFT-P01"), isFalse);
     });
 
+    test("normalizeQuickCountBarcode trims Code 39 start/stop", () {
+      expect(
+        normalizeQuickCountBarcode("*FAB0018526-003-0102*"),
+        "FAB0018526-003-0102",
+      );
+      expect(
+        normalizeQuickCountBarcode("  fit0027362-002-01  "),
+        "FIT0027362-002-01",
+      );
+      expect(isQuickCountOrderRefBarcode("  fit0027362-002-01  "), isTrue);
+    });
+
     test("pickQuickCountOrderRef prefers longest match", () {
       expect(
         pickQuickCountOrderRef([

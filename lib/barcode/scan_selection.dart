@@ -9,6 +9,8 @@ import "dart:math";
 import "package:flutter/material.dart";
 import "package:mobile_scanner/mobile_scanner.dart";
 
+import "package:inventree/barcode/eci.dart";
+
 /*
  * Compute the scan window, in the coordinate space of the scanner widget.
  *
@@ -91,4 +93,35 @@ Barcode? selectCenteredBarcode(BarcodeCapture capture) {
   }
 
   return best;
+}
+
+/// Wide scan window for stacked placard barcodes (Quick Count).
+Rect quickCountPlacardScanWindow(Size size) {
+  final double width = size.width * 0.92;
+  final double height = size.height * 0.72;
+
+  return Rect.fromCenter(
+    center: Offset(size.width / 2, size.height * 0.42),
+    width: width,
+    height: height,
+  );
+}
+
+/// Decode a [Barcode] value for API / matching (includes ECI handling for 2D).
+String barcodeDecodedValue(Barcode code) {
+  final decoded = switch (code.rawDecodedBytes) {
+    DecodedBarcodeBytes(:final bytes) => bytes,
+    DecodedVisionBarcodeBytes(:final bytes) => bytes,
+    null => null,
+  };
+
+  switch (code.format) {
+    case BarcodeFormat.dataMatrix:
+    case BarcodeFormat.qrCode:
+    case BarcodeFormat.aztec:
+    case BarcodeFormat.pdf417:
+      return decodeEciPrefixed(code.rawValue, decoded);
+    default:
+      return code.rawValue ?? "";
+  }
 }

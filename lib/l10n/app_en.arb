@@ -1088,6 +1088,16 @@
 
   "quickCountPlacardFailed": "Could not read part and order from this placard",
   "@quickCountPlacardFailed": {},
+  "quickCountPlacardGather": "Hold the full placard in frame… ({count} barcode(s) seen)",
+  "@quickCountPlacardGather": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickCountPlacardDone": "Done",
+  "@quickCountPlacardDone": {},
 
   "quickCountLocationRequired": "Choose or scan a stock location",
   "@quickCountLocationRequired": {},
