@@ -68,6 +68,7 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
   final FocusNode _quantityFocus = FocusNode();
   QuickCountAdjustMode _mode = QuickCountAdjustMode.add;
   bool _committing = false;
+  bool _highlightQuantity = false;
 
   @override
   void initState() {
@@ -78,7 +79,31 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
       text: widget.initialScan.orderRef,
     );
     _quantityController = TextEditingController();
+    final double? suggested = widget.initialScan.suggestedQuantity;
+
+    if (suggested != null && suggested > 0) {
+      _quantityController.text = _formatQuantity(suggested);
+      _highlightQuantity = widget.initialScan.highlightSuggestedQuantity;
+    }
+
+    _quantityController.addListener(_onQuantityEdited);
     _bootstrap();
+  }
+
+  String _formatQuantity(double value) {
+    if (value == value.roundToDouble()) {
+      return value.toInt().toString();
+    }
+
+    return value.toString();
+  }
+
+  void _onQuantityEdited() {
+    if (_highlightQuantity && mounted) {
+      setState(() {
+        _highlightQuantity = false;
+      });
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -118,6 +143,11 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
   }
 
   void _focusAfterLocation() {
+    if (_highlightQuantity) {
+      _quantityFocus.requestFocus();
+      return;
+    }
+
     if (_locationId != null && _locationId! > 0) {
       _orderRefFocus.requestFocus();
     }
@@ -218,6 +248,11 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
       _partLabel = scan.partName;
       if (scan.orderRef.isNotEmpty) {
         _orderRefController.text = scan.orderRef;
+      }
+
+      if (scan.suggestedQuantity != null && scan.suggestedQuantity! > 0) {
+        _quantityController.text = _formatQuantity(scan.suggestedQuantity!);
+        _highlightQuantity = scan.highlightSuggestedQuantity;
       }
     });
 
@@ -347,6 +382,7 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
     _orderRefController.clear();
     _quantityController.clear();
     _mode = QuickCountAdjustMode.add;
+    _highlightQuantity = false;
 
     await _rescanPart();
   }
@@ -420,7 +456,32 @@ class _QuickCountFormPageState extends State<QuickCountFormPage> {
           TextField(
             controller: _quantityController,
             focusNode: _quantityFocus,
-            decoration: InputDecoration(labelText: L10().quantity),
+            decoration: InputDecoration(
+              labelText: L10().quantity,
+              helperText: _highlightQuantity
+                  ? L10().quickCountQuantityConfirm
+                  : null,
+              filled: _highlightQuantity,
+              fillColor: _highlightQuantity
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : null,
+              enabledBorder: _highlightQuantity
+                  ? OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 2,
+                      ),
+                    )
+                  : null,
+              focusedBorder: _highlightQuantity
+                  ? OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 2,
+                      ),
+                    )
+                  : null,
+            ),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp("[0-9.,]")),

@@ -1,10 +1,12 @@
 import "dart:async";
+import "dart:typed_data";
 
 import "package:flutter/material.dart";
 import "package:mobile_scanner/mobile_scanner.dart";
 import "package:wakelock_plus/wakelock_plus.dart";
 
 import "package:inventree/app_colors.dart";
+import "package:inventree/barcode/quick_count_placard_ocr.dart";
 import "package:inventree/barcode/scan_selection.dart";
 import "package:inventree/barcode/tones.dart";
 import "package:inventree/inventree/quick_count.dart";
@@ -42,16 +44,15 @@ class QuickCountCameraScannerPage extends StatefulWidget {
 
 class _QuickCountCameraScannerPageState
     extends State<QuickCountCameraScannerPage> {
-  final MobileScannerController _controller = MobileScannerController(
-    autoZoom: false,
-    detectionSpeed: DetectionSpeed.normal,
-    detectionTimeoutMs: 500,
-    cameraResolution: const Size(1920, 1080),
-  );
+  late final MobileScannerController _controller;
 
   final Set<String> _rawBarcodes = {};
   final Set<String> _orderServerLookups = {};
+  Uint8List? _latestJpegFrame;
+  double? _ocrSuggestedQuantity;
   Timer? _gatherTimer;
+  Timer? _ocrDebounce;
+  bool _ocrInFlight = false;
   bool _finalizing = false;
 
   bool get _isPlacard => widget.mode == QuickCountCameraScanMode.placard;
@@ -59,12 +60,20 @@ class _QuickCountCameraScannerPageState
   @override
   void initState() {
     super.initState();
+    _controller = MobileScannerController(
+      autoZoom: false,
+      detectionSpeed: DetectionSpeed.normal,
+      detectionTimeoutMs: 500,
+      cameraResolution: const Size(1920, 1080),
+      returnImage: _isPlacard,
+    );
     WakelockPlus.enable();
   }
 
   @override
   void dispose() {
     _gatherTimer?.cancel();
+    _ocrDebounce?.cancel();
     _controller.dispose();
     WakelockPlus.disable();
     super.dispose();
@@ -73,6 +82,11 @@ class _QuickCountCameraScannerPageState
   void _onDetect(BarcodeCapture capture) {
     if (_finalizing) {
       return;
+    }
+
+    if (_isPlacard && capture.image != null && capture.image!.isNotEmpty) {
+      _latestJpegFrame = capture.image;
+      _schedulePlacardOcr();
     }
 
     bool added = false;
@@ -114,6 +128,65 @@ class _QuickCountCameraScannerPageState
 
     if (mounted) {
       setState(() {});
+    }
+  }
+
+  void _schedulePlacardOcr() {
+    _ocrDebounce?.cancel();
+    _ocrDebounce = Timer(const Duration(milliseconds: 600), () {
+      unawaited(_runPlacardOcr());
+    });
+  }
+
+  Future<void> _runPlacardOcr() async {
+    if (_ocrInFlight || _finalizing || !_isPlacard) {
+      return;
+    }
+
+    final Uint8List? frame = _latestJpegFrame;
+
+    if (frame == null) {
+      return;
+    }
+
+    _ocrInFlight = true;
+
+    try {
+      final double? qty = await recognizeQuickCountPlacardQuantityFromJpeg(
+        frame,
+      );
+
+      if (qty != null && mounted && !_finalizing) {
+        setState(() {
+          _ocrSuggestedQuantity = qty;
+        });
+      }
+    } finally {
+      _ocrInFlight = false;
+    }
+  }
+
+  Future<double?> _quantityForPlacardResult() async {
+    if (_ocrSuggestedQuantity != null) {
+      return _ocrSuggestedQuantity;
+    }
+
+    final Uint8List? frame = _latestJpegFrame;
+
+    if (frame == null) {
+      return null;
+    }
+
+    return recognizeQuickCountPlacardQuantityFromJpeg(frame);
+  }
+
+  Future<void> _readQtyFromPlacard() async {
+    final double? qty = await _quantityForPlacardResult();
+
+    if (qty != null && mounted && !_finalizing) {
+      setState(() {
+        _ocrSuggestedQuantity = qty;
+      });
     }
   }
 
@@ -159,8 +232,15 @@ class _QuickCountCameraScannerPageState
 
     QuickCountScanResult? result;
 
+    double? suggestedQty;
+
     try {
-      result = await resolveQuickCountFromBarcodes(_rawBarcodes);
+      final results = await Future.wait([
+        resolveQuickCountFromBarcodes(_rawBarcodes),
+        _quantityForPlacardResult(),
+      ]);
+      result = results[0] as QuickCountScanResult?;
+      suggestedQty = results[1] as double?;
     } finally {
       hideLoadingOverlay();
     }
@@ -188,7 +268,34 @@ class _QuickCountCameraScannerPageState
     }
 
     barcodeSuccessTone();
-    Navigator.of(context).pop(result);
+    Navigator.of(context).pop(
+      QuickCountScanResult(
+        partPk: result.partPk,
+        orderRef: result.orderRef,
+        partName: result.partName,
+        suggestedQuantity: suggestedQty,
+        highlightSuggestedQuantity: suggestedQty != null,
+      ),
+    );
+  }
+
+  String _placardOverlayText() {
+    String text = L10().quickCountPlacardGather(_rawBarcodes.length);
+
+    if (_ocrSuggestedQuantity != null) {
+      text =
+          "$text\n${L10().quickCountPlacardQtyHint(_formatSuggestedQty(_ocrSuggestedQuantity!))}";
+    }
+
+    return text;
+  }
+
+  String _formatSuggestedQty(double value) {
+    if (value == value.roundToDouble()) {
+      return value.toInt().toString();
+    }
+
+    return value.toString();
   }
 
   @override
@@ -201,6 +308,13 @@ class _QuickCountCameraScannerPageState
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (_isPlacard)
+            TextButton(
+              onPressed: _finalizing
+                  ? null
+                  : () => unawaited(_readQtyFromPlacard()),
+              child: Text(L10().quickCountReadQty),
+            ),
           if (_isPlacard && _rawBarcodes.isNotEmpty)
             TextButton(
               onPressed: _finalizing ? null : () => _finalizePlacard(),
@@ -246,9 +360,7 @@ class _QuickCountCameraScannerPageState
                         padding: const EdgeInsets.all(12),
                         child: Text(
                           _isPlacard
-                              ? L10().quickCountPlacardGather(
-                                  _rawBarcodes.length,
-                                )
+                              ? _placardOverlayText()
                               : L10().quickCountScanOrder,
                           style: const TextStyle(color: Colors.white),
                           textAlign: TextAlign.center,
