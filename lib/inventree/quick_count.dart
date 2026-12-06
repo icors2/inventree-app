@@ -106,11 +106,17 @@ class QuickCountScanResult {
     required this.partPk,
     this.orderRef = "",
     this.partName = "",
+    this.suggestedQuantity,
+    this.highlightSuggestedQuantity = false,
   });
 
   final int partPk;
   final String orderRef;
   final String partName;
+
+  /// When set, prefill quantity on the form; user must confirm before Apply.
+  final double? suggestedQuantity;
+  final bool highlightSuggestedQuantity;
 }
 
 /// Resolve part (server) and MO/SO (local regex first) from gathered placard scans.

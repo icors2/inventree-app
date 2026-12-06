@@ -1098,6 +1098,18 @@
   },
   "quickCountPlacardDone": "Done",
   "@quickCountPlacardDone": {},
+  "quickCountReadQty": "Read qty",
+  "@quickCountReadQty": {},
+  "quickCountPlacardQtyHint": "Qty {quantity} from placard — confirm on form",
+  "@quickCountPlacardQtyHint": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "quickCountQuantityConfirm": "From placard — confirm before Apply",
+  "@quickCountQuantityConfirm": {},
 
   "quickCountLocationRequired": "Choose or scan a stock location",
   "@quickCountLocationRequired": {},
