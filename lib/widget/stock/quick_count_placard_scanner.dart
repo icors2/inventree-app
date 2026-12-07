@@ -271,6 +271,7 @@ class _QuickCountCameraScannerPageState
     Navigator.of(context).pop(
       QuickCountScanResult(
         partPk: result.partPk,
+        unmatchedPartIpn: result.unmatchedPartIpn,
         orderRef: result.orderRef,
         partName: result.partName,
         suggestedQuantity: suggestedQty,

@@ -57,6 +57,7 @@ class ReadPlacardResult {
     this.locationName,
     this.orderRef,
     this.qty,
+    this.unmatchedPartIpn,
     this.error,
     this.rawText,
   });
@@ -89,6 +90,7 @@ class ReadPlacardResult {
       locationName: loc?["name"]?.toString(),
       orderRef: json["order_ref"]?.toString(),
       qty: qty,
+      unmatchedPartIpn: json["unmatched_part_ipn"]?.toString(),
       error: json["error"]?.toString(),
       rawText: json["raw_text"]?.toString(),
     );
@@ -101,6 +103,7 @@ class ReadPlacardResult {
   final String? locationName;
   final String? orderRef;
   final double? qty;
+  final String? unmatchedPartIpn;
   final String? error;
   final String? rawText;
 }
@@ -169,41 +172,73 @@ class QuickCountInsufficientStockError implements Exception {
 }
 
 class QuickCountPluginAdjustResult {
-  const QuickCountPluginAdjustResult.added()
-    : action = QuickCountAddAction.added,
-      orderFallback = false;
+  const QuickCountPluginAdjustResult.added({
+    this.pending = false,
+    this.pendingPartCreated = false,
+    this.partPk,
+    this.partIpn,
+    this.partName,
+  }) : action = QuickCountAddAction.added,
+       orderFallback = false;
 
-  const QuickCountPluginAdjustResult.created()
-    : action = QuickCountAddAction.created,
-      orderFallback = false;
+  const QuickCountPluginAdjustResult.created({
+    this.pending = false,
+    this.pendingPartCreated = false,
+    this.partPk,
+    this.partIpn,
+    this.partName,
+  }) : action = QuickCountAddAction.created,
+       orderFallback = false;
 
   const QuickCountPluginAdjustResult.subtract({required this.orderFallback})
-    : action = null;
+    : action = null,
+      pending = false,
+      pendingPartCreated = false,
+      partPk = null,
+      partIpn = null,
+      partName = null;
 
   final QuickCountAddAction? action;
   final bool orderFallback;
+  final bool pending;
+  final bool pendingPartCreated;
+  final int? partPk;
+  final String? partIpn;
+  final String? partName;
 }
 
 enum QuickCountAddAction { added, created }
 
 Future<QuickCountPluginAdjustResult> postQuickCountAdjust({
   required String mode,
-  required int partPk,
+  int? partPk,
   required int locationPk,
   required double quantity,
   String orderRef = "",
   String notes = "",
+  bool createPendingPart = false,
+  String? pendingPartIpn,
+  String source = "android_quick_count",
 }) async {
+  final Map<String, dynamic> requestBody = {
+    "mode": mode,
+    "location": locationPk,
+    "order_ref": orderRef,
+    "quantity": quantity,
+    "notes": notes,
+  };
+
+  if (createPendingPart) {
+    requestBody["create_pending_part"] = true;
+    requestBody["pending_part_ipn"] = pendingPartIpn ?? "";
+    requestBody["source"] = source;
+  } else {
+    requestBody["part"] = partPk;
+  }
+
   final APIResponse response = await InvenTreeAPI().post(
     kShopfloorQuickCountPath,
-    body: {
-      "mode": mode,
-      "part": partPk,
-      "location": locationPk,
-      "order_ref": orderRef,
-      "quantity": quantity,
-      "notes": notes,
-    },
+    body: requestBody,
     expectedStatusCode: null,
   );
 
@@ -211,34 +246,58 @@ Future<QuickCountPluginAdjustResult> postQuickCountAdjust({
     throw Exception("quick_count_invalid_response");
   }
 
-  final Map<String, dynamic> body = response.asMap();
+  final Map<String, dynamic> data = response.asMap();
 
-  if (response.statusCode == 400 && body["error"] == "insufficient_stock") {
+  if (response.statusCode == 400 && data["error"] == "insufficient_stock") {
     throw QuickCountInsufficientStockError(
-      (body["requested"] as num?)?.toDouble() ?? quantity,
-      (body["available"] as num?)?.toDouble() ?? 0,
+      (data["requested"] as num?)?.toDouble() ?? quantity,
+      (data["available"] as num?)?.toDouble() ?? 0,
     );
   }
 
   if (!response.successful()) {
     final String err =
-        body["error"]?.toString() ?? "quick_count_http_${response.statusCode}";
+        data["error"]?.toString() ?? "quick_count_http_${response.statusCode}";
     throw Exception(err);
   }
 
   if (mode == "subtract") {
     return QuickCountPluginAdjustResult.subtract(
-      orderFallback: body["order_fallback"] == true,
+      orderFallback: data["order_fallback"] == true,
     );
   }
 
-  final String action = body["action"]?.toString() ?? "added";
+  final bool pending = data["pending"] == true;
+  final bool pendingPartCreated = data["pending_part_created"] == true;
+  Map<String, dynamic>? part;
 
-  if (action == "created") {
-    return const QuickCountPluginAdjustResult.created();
+  if (data["part"] is Map) {
+    part = data["part"] as Map<String, dynamic>;
   }
 
-  return const QuickCountPluginAdjustResult.added();
+  final int? resultingPartPk = part?["pk"] as int?;
+  final String? resultingPartIpn = part?["IPN"]?.toString();
+  final String? resultingPartName = part?["name"]?.toString();
+
+  final String action = data["action"]?.toString() ?? "added";
+
+  if (action == "created") {
+    return QuickCountPluginAdjustResult.created(
+      pending: pending,
+      pendingPartCreated: pendingPartCreated,
+      partPk: resultingPartPk,
+      partIpn: resultingPartIpn,
+      partName: resultingPartName,
+    );
+  }
+
+  return QuickCountPluginAdjustResult.added(
+    pending: pending,
+    pendingPartCreated: pendingPartCreated,
+    partPk: resultingPartPk,
+    partIpn: resultingPartIpn,
+    partName: resultingPartName,
+  );
 }
 
 String quickCountPluginErrorMessage(Object error) {
@@ -264,5 +323,17 @@ String quickCountPluginErrorMessage(Object error) {
     return "invalid_quantity";
   }
 
+  if (msg.contains("pending_part_add_only")) {
+    return "pending_part_add_only";
+  }
+
+  if (msg.contains("invalid_ipn") ||
+      msg.contains("ipn_too_long") ||
+      msg.contains("ipn_invalid_characters")) {
+    return "invalid_ipn";
+  }
+
   return msg.replaceFirst("Exception: ", "");
 }
+
+bool quickCountPluginErrorIsInvalidIpn(String code) => code == "invalid_ipn";

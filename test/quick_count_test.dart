@@ -4,6 +4,19 @@ import "package:inventree/inventree/quick_count.dart";
 import "package:inventree/inventree/stock.dart";
 
 void main() {
+  group("Quick Count unmatched part IPN", () {
+    test("reads unmatched_part_ipn from barcode JSON", () {
+      expect(
+        unmatchedPartIpnFromBarcodeResponse({
+          "unmatched_part_ipn": "QC-FICTIONAL-42",
+          "match_type": "unmatched_part_ipn",
+        }),
+        "QC-FICTIONAL-42",
+      );
+      expect(unmatchedPartIpnFromBarcodeResponse({}), isNull);
+    });
+  });
+
   group("Quick Count order barcode regex", () {
     test("recognizes full and short order refs", () {
       expect(isQuickCountOrderRefBarcode("FIT0027362-002-0101"), isTrue);

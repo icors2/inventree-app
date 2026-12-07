@@ -50,6 +50,7 @@ class QuickCountWorkbenchPage extends StatefulWidget {
 class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   int? _partPk;
   String _partLabel = "";
+  String? _unmatchedPartIpn;
   int? _locationId;
   String _locationLabel = "";
   late final TextEditingController _orderRefController;
@@ -146,6 +147,46 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     });
   }
 
+  void _applyUnmatchedPartIpn(String ipn) {
+    setState(() {
+      _partPk = null;
+      _partLabel = "";
+      _unmatchedPartIpn = ipn;
+      if (_mode == QuickCountAdjustMode.subtract) {
+        _mode = QuickCountAdjustMode.add;
+      }
+    });
+  }
+
+  void _clearUnmatchedPartIpn() {
+    if (_unmatchedPartIpn == null) {
+      return;
+    }
+
+    setState(() {
+      _unmatchedPartIpn = null;
+    });
+  }
+
+  String _pluginErrorLabel(String code) {
+    switch (code) {
+      case "pending_part_add_only":
+        return L10().quickCountPendingPartAddOnly;
+      case "invalid_ipn":
+        return L10().quickCountInvalidIpn;
+      case "permission_denied":
+        return L10().permissionRequired;
+      case "location_not_found":
+        return L10().quickCountLocationRequired;
+      case "invalid_quantity":
+        return L10().quickCountQuantityRequired;
+      case "insufficient_stock":
+        return L10().quickCountInsufficientStock;
+      default:
+        return code;
+    }
+  }
+
   String? _snapBanner() {
     return switch (_snapExpect) {
       QuickCountReadPlacardExpect.location =>
@@ -208,7 +249,14 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         expect == QuickCountReadPlacardExpect.placard ||
         expect == QuickCountReadPlacardExpect.qty;
 
-    if (fillPart && result.partPk != null && (!onlyEmpty || _partPk == null)) {
+    if (fillPart &&
+        result.unmatchedPartIpn != null &&
+        result.unmatchedPartIpn!.isNotEmpty &&
+        (!onlyEmpty || _partPk == null)) {
+      _applyUnmatchedPartIpn(result.unmatchedPartIpn!.trim());
+    } else if (fillPart &&
+        result.partPk != null &&
+        (!onlyEmpty || _partPk == null)) {
       setState(() {
         _partPk = result.partPk;
         _partLabel = result.partIpn?.trim().isNotEmpty == true
@@ -216,6 +264,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
             : (result.partName ?? "#${result.partPk}");
         _scanError = null;
       });
+      _clearUnmatchedPartIpn();
     }
 
     if (fillLocation &&
@@ -333,12 +382,19 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
 
     final bool onlyEmpty = _onlyFillEmptyPlacardFields;
 
-    setState(() {
-      if (!onlyEmpty || _partPk == null) {
+    if (scan.unmatchedPartIpn != null &&
+        scan.unmatchedPartIpn!.isNotEmpty &&
+        (!onlyEmpty || _partPk == null)) {
+      _applyUnmatchedPartIpn(scan.unmatchedPartIpn!.trim());
+    } else if (scan.partPk != null && (!onlyEmpty || _partPk == null)) {
+      setState(() {
         _partPk = scan.partPk;
         _partLabel = scan.partName;
-      }
+        _unmatchedPartIpn = null;
+      });
+    }
 
+    setState(() {
       if (scan.orderRef.isNotEmpty &&
           (!onlyEmpty ||
               (!_userEditedOrder && _orderRefController.text.isEmpty))) {
@@ -413,13 +469,29 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
 
   double? _readQuantity() => double.tryParse(_quantityController.text.trim());
 
-  Future<void> _commit() async {
+  Future<void> _commit({bool pendingAddOnly = false}) async {
     if (_committing) {
       return;
     }
 
-    if (_partPk == null || _partPk! <= 0) {
+    final bool pendingAdd =
+        _mode == QuickCountAdjustMode.add &&
+        _partPk == null &&
+        _unmatchedPartIpn != null &&
+        _unmatchedPartIpn!.isNotEmpty;
+
+    if (_mode == QuickCountAdjustMode.subtract &&
+        (_partPk == null || _partPk! <= 0 || _unmatchedPartIpn != null)) {
+      showSnackIcon(L10().quickCountSubtractNeedsExistingPart, success: false);
+      return;
+    }
+
+    if (!pendingAdd && (_partPk == null || _partPk! <= 0)) {
       showSnackIcon(L10().quickCountScanPartFirst, success: false);
+      return;
+    }
+
+    if (pendingAddOnly && !pendingAdd) {
       return;
     }
 
@@ -436,16 +508,18 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       return;
     }
 
-    final dynamic part = await InvenTreePart().get(_partPk!);
+    if (!pendingAdd) {
+      final dynamic part = await InvenTreePart().get(_partPk!);
 
-    if (part is! InvenTreePart) {
-      showSnackIcon(L10().serverError, success: false);
-      return;
-    }
+      if (part is! InvenTreePart) {
+        showSnackIcon(L10().serverError, success: false);
+        return;
+      }
 
-    if (part.isTrackable) {
-      showSnackIcon(L10().quickCountNoSerialized, success: false);
-      return;
+      if (part.isTrackable) {
+        showSnackIcon(L10().quickCountNoSerialized, success: false);
+        return;
+      }
     }
 
     final String orderRef = _orderRefController.text.trim();
@@ -464,12 +538,18 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
 
       final QuickCountPluginAdjustResult outcome = await postQuickCountAdjust(
         mode: mode,
-        partPk: _partPk!,
+        partPk: pendingAdd ? null : _partPk!,
         locationPk: _locationId!,
         quantity: quantity,
         orderRef: orderRef,
         notes: notes,
+        createPendingPart: pendingAdd,
+        pendingPartIpn: pendingAdd ? _unmatchedPartIpn : null,
       );
+
+      if (pendingAdd && outcome.pending && mounted) {
+        showSnackIcon(L10().quickCountPendingFlagged, success: true);
+      }
 
       if (mode == "subtract" &&
           outcome.orderFallback &&
@@ -483,6 +563,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
           ? L10().quickCountAdded(qtyLabel)
           : L10().quickCountRemoved(qtyLabel);
 
+      if (pendingAdd && outcome.partPk != null && mounted) {
+        setState(() {
+          _partPk = outcome.partPk;
+          _partLabel = outcome.partIpn?.trim().isNotEmpty == true
+              ? outcome.partIpn!.trim()
+              : (outcome.partName ?? "#${outcome.partPk}");
+          _unmatchedPartIpn = null;
+        });
+      }
+
       showSnackIcon(message, success: true);
       _prepareForNextPlacard();
     } on QuickCountInsufficientStockError catch (e) {
@@ -494,8 +584,9 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         success: false,
       );
     } catch (e) {
+      final String code = quickCountPluginErrorMessage(e);
       showSnackIcon(
-        L10().quickCountPluginFailed(quickCountPluginErrorMessage(e)),
+        L10().quickCountPluginFailed(_pluginErrorLabel(code)),
         success: false,
       );
     } finally {
@@ -513,6 +604,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     setState(() {
       _partPk = null;
       _partLabel = "";
+      _unmatchedPartIpn = null;
       _orderRefController.clear();
       _quantityController.text = "1";
       _mode = QuickCountAdjustMode.add;
@@ -527,6 +619,14 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   }
 
   bool get _hasOrder => _orderRefController.text.trim().isNotEmpty;
+
+  bool get _hasPartOrUnknown =>
+      _partPk != null || (_unmatchedPartIpn?.isNotEmpty ?? false);
+
+  bool get _showsUnmatchedPart =>
+      _unmatchedPartIpn != null &&
+      _unmatchedPartIpn!.isNotEmpty &&
+      _partPk == null;
 
   @override
   Widget build(BuildContext context) {
@@ -563,7 +663,50 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
                 ),
               ),
             ),
-          if (_scanError != null)
+          if (_showsUnmatchedPart)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        L10().quickCountNoPartWithIpn(_unmatchedPartIpn!),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        L10().quickCountUnmatchedPartDetail,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        L10().quickCountSubtractUnavailablePending,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.tonal(
+                        onPressed:
+                            (_committing ||
+                                _locationId == null ||
+                                _readQuantity() == null ||
+                                _readQuantity()! <= 0)
+                            ? null
+                            : () => _commit(pendingAddOnly: true),
+                        child: Text(L10().quickCountPendingAddButton),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (_scanError != null && !_showsUnmatchedPart)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
@@ -589,7 +732,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             )
-          else
+          else if (!_showsUnmatchedPart)
             Text(L10().quickCountScanPartFirst),
           const Divider(),
           ListTile(
@@ -639,7 +782,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
             textInputAction: TextInputAction.next,
             onSubmitted: (_) => _quantityFocus.requestFocus(),
           ),
-          if (_partPk != null &&
+          if (_hasPartOrUnknown &&
               !_hasOrder &&
               _mode == QuickCountAdjustMode.subtract)
             Padding(
@@ -686,10 +829,20 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
                 value: QuickCountAdjustMode.subtract,
                 label: Text(L10().quickCountSubtract),
                 icon: const Icon(TablerIcons.circle_minus),
+                enabled: !_showsUnmatchedPart,
               ),
             ],
             selected: {_mode},
             onSelectionChanged: (Set<QuickCountAdjustMode> selected) {
+              if (_showsUnmatchedPart &&
+                  selected.first == QuickCountAdjustMode.subtract) {
+                showSnackIcon(
+                  L10().quickCountSubtractUnavailablePending,
+                  success: false,
+                );
+                return;
+              }
+
               setState(() {
                 _mode = selected.first;
               });
