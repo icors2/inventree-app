@@ -1111,6 +1111,57 @@
   "quickCountQuantityConfirm": "From placard — confirm before Apply",
   "@quickCountQuantityConfirm": {},
 
+  "quickCountIntro": "Snap a photo of each placard with the camera above, or use field scan buttons and live barcode scan. Location is remembered between parts.",
+  "@quickCountIntro": {},
+
+  "quickCountSnapPlacard": "Snap placard",
+  "@quickCountSnapPlacard": {},
+  "quickCountSnapLocation": "Snap location",
+  "@quickCountSnapLocation": {},
+  "quickCountSnapOrder": "Snap MO/SO",
+  "@quickCountSnapOrder": {},
+  "quickCountSnapQty": "Snap for quantity",
+  "@quickCountSnapQty": {},
+
+  "quickCountSnapBannerLocation": "Snap or scan location — camera above",
+  "@quickCountSnapBannerLocation": {},
+  "quickCountSnapBannerOrder": "Snap or scan MO/SO — camera above",
+  "@quickCountSnapBannerOrder": {},
+  "quickCountSnapBannerQty": "Snap placard to read quantity — camera above",
+  "@quickCountSnapBannerQty": {},
+
+  "quickCountRetakePhoto": "Retake photo",
+  "@quickCountRetakePhoto": {},
+  "quickCountRetakeFillEmptyHint": "Only empty fields will be updated on the next snap.",
+  "@quickCountRetakeFillEmptyHint": {},
+
+  "quickCountCameraUnavailable": "Camera is unavailable. Use live barcode scan or check permissions.",
+  "@quickCountCameraUnavailable": {},
+
+  "quickCountLiveBarcodeScan": "Live barcode scan",
+  "@quickCountLiveBarcodeScan": {},
+
+  "quickCountMoFallback": "No (or not enough) stock for that MO/SO; quantity was taken from other items at this location (Kanban / mixed bin).",
+  "@quickCountMoFallback": {},
+
+  "quickCountSubtractNoMoHint": "No MO/SO set — subtract uses all non-serialized stock at this location (untagged rows first).",
+  "@quickCountSubtractNoMoHint": {},
+
+  "quickCountInsufficientStockDetail": "Requested {requested}, but only {available} available at this location for this part.",
+  "@quickCountInsufficientStockDetail": {
+    "placeholders": {
+      "requested": { "type": "String" },
+      "available": { "type": "String" }
+    }
+  },
+
+  "quickCountPluginFailed": "Stock update failed: {message}",
+  "@quickCountPluginFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+
   "quickCountLocationRequired": "Choose or scan a stock location",
   "@quickCountLocationRequired": {},
 
