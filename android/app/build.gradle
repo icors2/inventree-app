@@ -82,6 +82,10 @@ android {
                 // Fork/CI builds without key.properties remain installable via debug signing.
                 signingConfig signingConfigs.debug
             }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
