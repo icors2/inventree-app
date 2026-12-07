@@ -1144,6 +1144,34 @@
   "quickCountMoFallback": "No (or not enough) stock for that MO/SO; quantity was taken from other items at this location (Kanban / mixed bin).",
   "@quickCountMoFallback": {},
 
+  "quickCountNoPartWithIpn": "No part with IPN {ipn}",
+  "@quickCountNoPartWithIpn": {
+    "placeholders": {
+      "ipn": { "type": "String" }
+    }
+  },
+
+  "quickCountUnmatchedPartDetail": "The barcode was read successfully, but no part uses this IPN in InvenTree.",
+  "@quickCountUnmatchedPartDetail": {},
+
+  "quickCountSubtractUnavailablePending": "Subtract is not available until a real part exists with stock at this location.",
+  "@quickCountSubtractUnavailablePending": {},
+
+  "quickCountSubtractNeedsExistingPart": "Subtract needs an existing part in the database",
+  "@quickCountSubtractNeedsExistingPart": {},
+
+  "quickCountPendingAddButton": "Count anyway and flag for admin",
+  "@quickCountPendingAddButton": {},
+
+  "quickCountPendingFlagged": "Stock was added under a placeholder part. An administrator can review pending parts in the parts list.",
+  "@quickCountPendingFlagged": {},
+
+  "quickCountPendingPartAddOnly": "Pending-part adds are add-only; subtract is not supported.",
+  "@quickCountPendingPartAddOnly": {},
+
+  "quickCountInvalidIpn": "That IPN is not valid for a pending part (check length and characters).",
+  "@quickCountInvalidIpn": {},
+
   "quickCountSubtractNoMoHint": "No MO/SO set — subtract uses all non-serialized stock at this location (untagged rows first).",
   "@quickCountSubtractNoMoHint": {},
 

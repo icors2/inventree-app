@@ -46,6 +46,18 @@ String? pickQuickCountOrderRef(Iterable<String> barcodes) {
   return matches.first;
 }
 
+String? unmatchedPartIpnFromBarcodeResponse(Map<String, dynamic> data) {
+  final dynamic raw = data["unmatched_part_ipn"];
+
+  if (raw == null) {
+    return null;
+  }
+
+  final String ipn = raw.toString().trim();
+
+  return ipn.isEmpty ? null : ipn;
+}
+
 int? partPkFromBarcodeResponse(Map<String, dynamic> data) {
   if (!data.containsKey(InvenTreePart.MODEL_TYPE)) {
     return null;
@@ -103,14 +115,16 @@ Future<String?> resolveQuickCountOrderRef(String barcode) async {
 
 class QuickCountScanResult {
   const QuickCountScanResult({
-    required this.partPk,
+    this.partPk,
+    this.unmatchedPartIpn,
     this.orderRef = "",
     this.partName = "",
     this.suggestedQuantity,
     this.highlightSuggestedQuantity = false,
   });
 
-  final int partPk;
+  final int? partPk;
+  final String? unmatchedPartIpn;
   final String orderRef;
   final String partName;
 
@@ -143,6 +157,7 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
 
   int? partPk;
   String partName = "";
+  String? unmatchedPartIpn;
 
   for (final MapEntry<String, String> entry in rawByNormalized.entries) {
     if (isQuickCountOrderRefBarcode(entry.key)) {
@@ -152,6 +167,13 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     final Map<String, dynamic>? data = await quickCountPostBarcode(entry.value);
 
     if (data == null) {
+      continue;
+    }
+
+    final String? unmatched = unmatchedPartIpnFromBarcodeResponse(data);
+
+    if (unmatched != null) {
+      unmatchedPartIpn = unmatched;
       continue;
     }
 
@@ -166,6 +188,7 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     }
 
     partPk = pk;
+    unmatchedPartIpn = null;
 
     final dynamic part = data[InvenTreePart.MODEL_TYPE];
 
@@ -174,12 +197,13 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     }
   }
 
-  if (partPk == null) {
+  if (partPk == null && unmatchedPartIpn == null) {
     return null;
   }
 
   return QuickCountScanResult(
     partPk: partPk,
+    unmatchedPartIpn: unmatchedPartIpn,
     orderRef: orderRef,
     partName: partName,
   );
