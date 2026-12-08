@@ -3,7 +3,7 @@ import "package:test/test.dart";
 void main() {
   test("copying const filter maps allows pagination param updates", () {
     expect(() {
-      final Map<String, String> params = const <String, String>{};
+      Map<String, String> params = const <String, String>{};
       params["ordering"] = "name";
     }, throwsA(isA<UnsupportedError>()));
 
