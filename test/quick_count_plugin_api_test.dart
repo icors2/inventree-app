@@ -39,6 +39,64 @@ void main() {
       );
     });
 
+    test("parses find and move location JSON", () {
+      final QuickCountFindResponse find = QuickCountFindResponse.fromJson({
+        "search_type": "part",
+        "query": "SYN-PART-1",
+        "results": [
+          {
+            "location_pk": 10,
+            "location_name": "SYN-SHELF-A",
+            "location_path": "SYN-BIN/SYN-SHELF-A",
+            "part_pk": 20,
+            "part_ipn": "SYN-PART-1",
+            "part_name": "Widget",
+            "part_description": "Synthetic test part",
+            "part_pending": false,
+            "order_ref": "SYN0001000-001-01",
+            "quantity": 3,
+            "mock": false,
+          },
+        ],
+        "truncated": false,
+      });
+
+      expect(find.results, hasLength(1));
+      expect(find.results.first.partDescription, "Synthetic test part");
+
+      final QuickCountMoveLocationPreview preview =
+          QuickCountMoveLocationPreview.fromJson({
+            "source": {"pk": 1, "name": "SYN-SRC", "path": "SYN/SYN-SRC"},
+            "destination": {
+              "pk": 2,
+              "name": "SYN-DST",
+              "path": "SYN/SYN-DST",
+            },
+            "part_summary": [
+              {
+                "part_pk": 9,
+                "part_ipn": "SYN-PART-9",
+                "part_name": "Nine",
+                "quantity": 5,
+                "order_ref": null,
+              },
+            ],
+            "stock_row_count": 1,
+            "distinct_part_count": 1,
+            "child_locations_with_stock": [],
+          });
+
+      expect(preview.partSummary.first.partIpn, "SYN-PART-9");
+    });
+
+    test("parses order_ref_text_hint on placard read", () {
+      final ReadPlacardResult result = ReadPlacardResult.fromJson({
+        "order_ref_text_hint": "ORD HEADER SYN-MO-1",
+      });
+
+      expect(result.orderRefTextHint, "ORD HEADER SYN-MO-1");
+    });
+
     test("maps pending add-only and invalid ipn", () {
       expect(
         quickCountPluginErrorMessage(Exception("pending_part_add_only")),

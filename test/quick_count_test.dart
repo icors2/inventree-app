@@ -22,7 +22,18 @@ void main() {
       expect(isQuickCountOrderRefBarcode("FIT0027362-002-0101"), isTrue);
       expect(isQuickCountOrderRefBarcode("FIT0027362-002-01"), isTrue);
       expect(isQuickCountOrderRefBarcode("FAB0018526-003-0102"), isTrue);
+      expect(isQuickCountOrderRefBarcode("FIT027362-002-01"), isTrue);
       expect(isQuickCountOrderRefBarcode("ANX70LFT-P01"), isFalse);
+    });
+
+    test("preferQuickCountOrderRef keeps longer MO/SO", () {
+      expect(
+        preferQuickCountOrderRef(
+          "SYN0001234-001-01",
+          "SYN0001234-001-0101",
+        ),
+        "SYN0001234-001-0101",
+      );
     });
 
     test("normalizeQuickCountBarcode trims Code 39 start/stop", () {

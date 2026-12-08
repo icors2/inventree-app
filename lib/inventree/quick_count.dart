@@ -9,9 +9,9 @@ import "package:inventree/inventree/part.dart";
 import "package:inventree/inventree/stock.dart";
 import "package:inventree/inventree/stock_order_ref.dart";
 
-/// MO/SO placard barcodes, e.g. `FIT0027362-002-0101` or `FAB0018526-003-01`.
+/// MO/SO placard barcodes (matches web `DEFAULT_ORDER_REF_REGEX`).
 final RegExp quickCountOrderRefPattern = RegExp(
-  r"^[A-Z]{2,8}\d{7}-\d{3}-\d{2,4}$",
+  r"^[A-Z]{2,8}\d{6,7}-\d{3}(?:-\d{2,4})?$",
 );
 
 /// Trim, uppercase, and strip Code 39 start/stop asterisks when present.
@@ -44,6 +44,19 @@ String? pickQuickCountOrderRef(Iterable<String> barcodes) {
   matches.sort((a, b) => b.length.compareTo(a.length));
 
   return matches.first;
+}
+
+/// Prefer the longer (more specific) MO/SO when merging scans or typed values.
+String preferQuickCountOrderRef(String current, String next) {
+  final String normalized = normalizeQuickCountBarcode(next);
+
+  if (current.trim().isEmpty) {
+    return normalized;
+  }
+
+  final String existing = normalizeQuickCountBarcode(current);
+
+  return normalized.length > existing.length ? normalized : existing;
 }
 
 String? unmatchedPartIpnFromBarcodeResponse(Map<String, dynamic> data) {
