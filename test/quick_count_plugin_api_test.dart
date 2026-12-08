@@ -1,5 +1,6 @@
 import "package:test/test.dart";
 
+import "package:inventree/api.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
 
 void main() {
@@ -102,6 +103,51 @@ void main() {
         quickCountPluginErrorMessage(Exception("ipn_too_long")),
         "invalid_ipn",
       );
+    });
+  });
+
+  group("quickCountFindFromApiResponse", () {
+    test("maps HTTP 404 to plugin_not_found", () {
+      final QuickCountFindResponse find = quickCountFindFromApiResponse(
+        APIResponse(
+          statusCode: 404,
+          data: const <String, dynamic>{"detail": "Not found."},
+        ),
+        searchType: QuickCountFindSearchType.part,
+        query: "SYN-PART-1",
+      );
+
+      expect(find.error, "plugin_not_found");
+      expect(find.query, "SYN-PART-1");
+    });
+
+    test("maps non-JSON response to invalid_response", () {
+      final QuickCountFindResponse find = quickCountFindFromApiResponse(
+        APIResponse(statusCode: 200, data: "not-a-map"),
+        searchType: QuickCountFindSearchType.order,
+        query: "SYN0001000-001-01",
+      );
+
+      expect(find.error, "invalid_response");
+    });
+
+    test("maps successful empty results to no_matches", () {
+      final QuickCountFindResponse find = quickCountFindFromApiResponse(
+        APIResponse(
+          statusCode: 200,
+          data: const <String, dynamic>{
+            "search_type": "part",
+            "query": "SYN-MISSING",
+            "results": <dynamic>[],
+            "truncated": false,
+          },
+        ),
+        searchType: QuickCountFindSearchType.part,
+        query: "SYN-MISSING",
+      );
+
+      expect(find.error, "no_matches");
+      expect(find.results, isEmpty);
     });
   });
 }

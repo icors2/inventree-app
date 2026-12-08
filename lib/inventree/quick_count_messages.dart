@@ -18,6 +18,13 @@ String quickCountFindErrorMessage({
   switch (code) {
     case "part_not_found":
       return L10().quickCountFindNoMatchingParts;
+    case "no_matches":
+      return switch (searchType) {
+        QuickCountFindSearchType.part => L10().quickCountFindNoMatchingParts,
+        QuickCountFindSearchType.order => L10().quickCountFindOrderNoStock,
+        QuickCountFindSearchType.location =>
+          L10().quickCountFindLocationNoStock,
+      };
     case "no_stock":
       return switch (searchType) {
         QuickCountFindSearchType.part => L10().quickCountFindPartsNoStock,
@@ -35,8 +42,16 @@ String quickCountFindErrorMessage({
       return L10().quickCountFindLocationStructural;
     case "empty_query":
       return L10().quickCountFindEmptyQuery;
+    case "invalid_response":
+    case "request_failed":
+      return L10().quickCountFindSearchFailed;
+    case "plugin_not_found":
+      return L10().quickCountFindPluginUnavailable;
     default:
-      return "";
+      if (code.startsWith("http_")) {
+        return L10().quickCountFindSearchFailed;
+      }
+      return L10().quickCountFindSearchFailed;
   }
 }
 

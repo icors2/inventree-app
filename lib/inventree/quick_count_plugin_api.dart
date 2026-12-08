@@ -136,6 +136,7 @@ Future<ReadPlacardResult> postReadPlacard(
     imageFile,
     name: "image",
     fields: fields,
+    useApiPrefix: false,
   );
 
   if (!response.isMap()) {
@@ -159,6 +160,7 @@ Future<double?> postPlacardOcrQty(File imageFile) async {
     imageFile,
     name: "image",
     fields: fields,
+    useApiPrefix: false,
   );
 
   if (!response.isMap()) {
@@ -251,6 +253,7 @@ Future<QuickCountPluginAdjustResult> postQuickCountAdjust({
     kShopfloorQuickCountPath,
     body: requestBody,
     expectedStatusCode: null,
+    useApiPrefix: false,
   );
 
   if (!response.isMap()) {
@@ -442,6 +445,85 @@ class QuickCountFindResponse {
   final String? locationAmbiguousMessage;
 }
 
+QuickCountFindResponse quickCountFindFromApiResponse(
+  APIResponse response, {
+  required QuickCountFindSearchType searchType,
+  required String query,
+}) {
+  final String trimmed = query.trim();
+  final String typeWire = searchType.wire;
+
+  if (!response.isValid()) {
+    return QuickCountFindResponse(
+      searchType: typeWire,
+      query: trimmed,
+      error: "request_failed",
+      results: const [],
+      truncated: false,
+    );
+  }
+
+  if (response.statusCode == 404) {
+    return QuickCountFindResponse(
+      searchType: typeWire,
+      query: trimmed,
+      error: "plugin_not_found",
+      results: const [],
+      truncated: false,
+    );
+  }
+
+  if (!response.isMap()) {
+    return QuickCountFindResponse(
+      searchType: typeWire,
+      query: trimmed,
+      error: "invalid_response",
+      results: const [],
+      truncated: false,
+    );
+  }
+
+  final QuickCountFindResponse data = QuickCountFindResponse.fromJson(
+    response.asMap(),
+  );
+
+  final String resolvedType = data.searchType.isNotEmpty
+      ? data.searchType
+      : typeWire;
+  final String resolvedQuery = data.query.isNotEmpty ? data.query : trimmed;
+
+  if (!response.successful()) {
+    return QuickCountFindResponse(
+      searchType: resolvedType,
+      query: resolvedQuery,
+      error: data.error ?? "http_${response.statusCode}",
+      results: data.results,
+      truncated: data.truncated,
+      locationAmbiguousMessage: data.locationAmbiguousMessage,
+    );
+  }
+
+  if ((data.error == null || data.error!.isEmpty) && data.results.isEmpty) {
+    return QuickCountFindResponse(
+      searchType: resolvedType,
+      query: resolvedQuery,
+      error: "no_matches",
+      results: data.results,
+      truncated: data.truncated,
+      locationAmbiguousMessage: data.locationAmbiguousMessage,
+    );
+  }
+
+  return QuickCountFindResponse(
+    searchType: resolvedType,
+    query: resolvedQuery,
+    error: data.error,
+    results: data.results,
+    truncated: data.truncated,
+    locationAmbiguousMessage: data.locationAmbiguousMessage,
+  );
+}
+
 Future<QuickCountFindResponse> postQuickCountFind({
   required QuickCountFindSearchType searchType,
   required String query,
@@ -450,19 +532,14 @@ Future<QuickCountFindResponse> postQuickCountFind({
     kShopfloorFindPath,
     body: {"search_type": searchType.wire, "query": query.trim()},
     expectedStatusCode: null,
+    useApiPrefix: false,
   );
 
-  if (!response.isMap()) {
-    return const QuickCountFindResponse(
-      searchType: "",
-      query: "",
-      error: "invalid_response",
-      results: [],
-      truncated: false,
-    );
-  }
-
-  return QuickCountFindResponse.fromJson(response.asMap());
+  return quickCountFindFromApiResponse(
+    response,
+    searchType: searchType,
+    query: query,
+  );
 }
 
 class QuickCountMoveLocationInfo {
@@ -656,6 +733,7 @@ Future<QuickCountMoveLocationPreview> postQuickCountMoveLocationPreview({
     kShopfloorMoveLocationPreviewPath,
     body: {"source": sourcePk, "destination": destinationPk},
     expectedStatusCode: null,
+    useApiPrefix: false,
   );
 
   if (!response.isMap()) {
@@ -683,6 +761,7 @@ Future<QuickCountMoveLocationResult> postQuickCountMoveLocation({
     kShopfloorMoveLocationPath,
     body: body,
     expectedStatusCode: null,
+    useApiPrefix: false,
   );
 
   if (!response.isMap()) {

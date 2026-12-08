@@ -1262,6 +1262,8 @@
   "@quickCountFindEmptyQuery": {},
   "quickCountFindSearchFailed": "Find search failed. Try again.",
   "@quickCountFindSearchFailed": {},
+  "quickCountFindPluginUnavailable": "Find is not available on this server. Check that the shop-floor Quick Count plugin is installed.",
+  "@quickCountFindPluginUnavailable": {},
   "quickCountFindNoMatchingParts": "No matching parts found for this search.",
   "@quickCountFindNoMatchingParts": {},
   "quickCountFindPartsNoStock": "Matching parts exist, but none have in-stock quantity on hand.",

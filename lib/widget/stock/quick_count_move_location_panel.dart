@@ -228,7 +228,7 @@ class _QuickCountMoveLocationPanelState
             builder: (context) => Scaffold(
               appBar: AppBar(title: Text(L10().quickCountPickLocation)),
               body: PaginatedStockLocationList(
-                const {},
+                {},
                 title: L10().quickCountPickLocation,
                 onPick: (_) {},
               ),

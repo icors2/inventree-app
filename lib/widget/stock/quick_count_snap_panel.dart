@@ -198,12 +198,17 @@ class _QuickCountSnapPanelState extends State<QuickCountSnapPanel> {
       return Text(L10().quickCountCameraUnavailable);
     }
 
+    final double previewAspectRatio = _camera!.value.aspectRatio;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: SizedBox(height: 240, child: CameraPreview(_camera!)),
+          child: AspectRatio(
+            aspectRatio: previewAspectRatio,
+            child: CameraPreview(_camera!),
+          ),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(

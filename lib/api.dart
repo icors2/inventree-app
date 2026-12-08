@@ -239,6 +239,11 @@ class InvenTreeAPI {
     return _makeUrl(endpoint, base: apiBase);
   }
 
+  /*
+   * Shop-floor plugin routes are served at /plugin/..., not under /api/.
+   */
+  String makePluginUrl(String endpoint) => _makeUrl(endpoint, base: baseUrl);
+
   String get apiUrl => makeApiUrl("");
 
   String makeUrl(String endpoint) => _makeUrl(endpoint);
@@ -1233,8 +1238,9 @@ class InvenTreeAPI {
     String name = "attachment",
     String method = "POST",
     Map<String, dynamic>? fields,
+    bool useApiPrefix = true,
   }) async {
-    final uri = Uri.parse(makeApiUrl(url));
+    final uri = Uri.parse(useApiPrefix ? makeApiUrl(url) : makePluginUrl(url));
     final request = http.MultipartRequest(method, uri);
 
     // Default headers
@@ -1384,8 +1390,13 @@ class InvenTreeAPI {
     String url, {
     Map<String, dynamic> body = const {},
     int? expectedStatusCode = 201,
+    bool useApiPrefix = true,
   }) async {
-    HttpClientRequest? request = await apiRequest(url, "POST");
+    HttpClientRequest? request = await apiRequest(
+      url,
+      "POST",
+      useApiPrefix: useApiPrefix,
+    );
 
     if (request == null) {
       // Return an "invalid" APIResponse
@@ -1513,8 +1524,9 @@ class InvenTreeAPI {
     String method, {
     Map<String, String> urlParams = const {},
     Map<String, String> headers = const {},
+    bool useApiPrefix = true,
   }) async {
-    var _url = makeApiUrl(url);
+    var _url = useApiPrefix ? makeApiUrl(url) : makePluginUrl(url);
 
     if (_url.isEmpty) {
       showServerError(url, L10().invalidHost, L10().invalidHostDetails);

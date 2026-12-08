@@ -947,7 +947,7 @@ class QuickCountLocationPickerPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(L10().quickCountPickLocation)),
       body: PaginatedStockLocationList(
-        const {},
+        {},
         title: L10().quickCountPickLocation,
         onPick: (_) {},
       ),
