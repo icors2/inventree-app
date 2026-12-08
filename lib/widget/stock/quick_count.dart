@@ -18,9 +18,9 @@ Future<void> launchQuickCount(BuildContext context) async {
     return;
   }
 
-  await Navigator.of(context).push(
-    MaterialPageRoute(builder: (context) => const QuickCountPage()),
-  );
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (context) => const QuickCountPage()));
 }
 
 class QuickCountPage extends StatefulWidget {

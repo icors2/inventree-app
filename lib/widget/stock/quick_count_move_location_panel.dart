@@ -95,9 +95,9 @@ class _QuickCountMoveLocationPanelState
     try {
       final QuickCountMoveLocationPreview data =
           await postQuickCountMoveLocationPreview(
-        sourcePk: _sourcePk!,
-        destinationPk: _destinationPk!,
-      );
+            sourcePk: _sourcePk!,
+            destinationPk: _destinationPk!,
+          );
 
       if (!mounted) {
         return;
@@ -164,10 +164,11 @@ class _QuickCountMoveLocationPanelState
     showLoadingOverlay();
 
     try {
-      final QuickCountMoveLocationResult data = await postQuickCountMoveLocation(
-        sourcePk: _sourcePk!,
-        destinationPk: _destinationPk!,
-      );
+      final QuickCountMoveLocationResult data =
+          await postQuickCountMoveLocation(
+            sourcePk: _sourcePk!,
+            destinationPk: _destinationPk!,
+          );
 
       if (!mounted) {
         return;
@@ -405,15 +406,18 @@ class _QuickCountMoveLocationPanelState
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
-          if (_previewLoading)
-            const LinearProgressIndicator(minHeight: 2),
+          if (_previewLoading) const LinearProgressIndicator(minHeight: 2),
           if (_preview?.source != null && _preview?.destination != null) ...[
-            Text(L10().quickCountMoveFrom(
-              quickCountMoveLocationLabel(_preview!.source!),
-            )),
-            Text(L10().quickCountMoveTo(
-              quickCountMoveLocationLabel(_preview!.destination!),
-            )),
+            Text(
+              L10().quickCountMoveFrom(
+                quickCountMoveLocationLabel(_preview!.source!),
+              ),
+            ),
+            Text(
+              L10().quickCountMoveTo(
+                quickCountMoveLocationLabel(_preview!.destination!),
+              ),
+            ),
           ],
           if (_previewError != null && _previewError!.isNotEmpty)
             Padding(
@@ -463,7 +467,9 @@ class _QuickCountMoveLocationPanelState
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: (_confirmReady && !_committing) ? _commitMove : null,
+                  onPressed: (_confirmReady && !_committing)
+                      ? _commitMove
+                      : null,
                   icon: const Icon(TablerIcons.arrows_move),
                   label: Text(L10().quickCountMoveCommit),
                 ),

@@ -28,10 +28,7 @@ void main() {
 
     test("preferQuickCountOrderRef keeps longer MO/SO", () {
       expect(
-        preferQuickCountOrderRef(
-          "SYN0001234-001-01",
-          "SYN0001234-001-0101",
-        ),
+        preferQuickCountOrderRef("SYN0001234-001-01", "SYN0001234-001-0101"),
         "SYN0001234-001-0101",
       );
     });

@@ -67,11 +67,7 @@ void main() {
       final QuickCountMoveLocationPreview preview =
           QuickCountMoveLocationPreview.fromJson({
             "source": {"pk": 1, "name": "SYN-SRC", "path": "SYN/SYN-SRC"},
-            "destination": {
-              "pk": 2,
-              "name": "SYN-DST",
-              "path": "SYN/SYN-DST",
-            },
+            "destination": {"pk": 2, "name": "SYN-DST", "path": "SYN/SYN-DST"},
             "part_summary": [
               {
                 "part_pk": 9,

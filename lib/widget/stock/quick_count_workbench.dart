@@ -712,230 +712,229 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
             onPressed: _liveBarcodeFallback,
           ),
         ),
-          Text(
-            L10().quickCountIntro,
-            style: Theme.of(context).textTheme.bodySmall,
+        Text(
+          L10().quickCountIntro,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        if (banner != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(banner),
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
-          if (banner != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(banner),
+        if (_showsUnmatchedPart)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      L10().quickCountNoPartWithIpn(_unmatchedPartIpn!),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      L10().quickCountUnmatchedPartDetail,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      L10().quickCountSubtractUnavailablePending,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.tonal(
+                      onPressed:
+                          (_committing ||
+                              _locationId == null ||
+                              _readQuantity() == null ||
+                              _readQuantity()! <= 0)
+                          ? null
+                          : () => _commit(pendingAddOnly: true),
+                      child: Text(L10().quickCountPendingAddButton),
+                    ),
+                  ],
                 ),
               ),
             ),
-          if (_showsUnmatchedPart)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: Theme.of(context).colorScheme.tertiaryContainer,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        L10().quickCountNoPartWithIpn(_unmatchedPartIpn!),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        L10().quickCountUnmatchedPartDetail,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        L10().quickCountSubtractUnavailablePending,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton.tonal(
-                        onPressed:
-                            (_committing ||
-                                _locationId == null ||
-                                _readQuantity() == null ||
-                                _readQuantity()! <= 0)
-                            ? null
-                            : () => _commit(pendingAddOnly: true),
-                        child: Text(L10().quickCountPendingAddButton),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          if (_scanError != null && !_showsUnmatchedPart)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                _scanError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          QuickCountSnapPanel(
-            expect: _snapExpect,
-            busy: _snapping || _committing,
-            previewFile: _snapPreviewFile,
-            onlyFillEmptyRetake: _onlyFillEmptyPlacardFields,
-            onRetake: _onRetake,
-            onSnapComplete: (file, w, h) => _onSnapComplete(file, w, h),
           ),
-          const SizedBox(height: 16),
-          if (_partPk != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(L10().part),
-              subtitle: Text(
-                _partLabel.isNotEmpty ? _partLabel : "#$_partPk",
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            )
-          else if (!_showsUnmatchedPart)
-            Text(L10().quickCountScanPartFirst),
-          const Divider(),
+        if (_scanError != null && !_showsUnmatchedPart)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _scanError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        QuickCountSnapPanel(
+          expect: _snapExpect,
+          busy: _snapping || _committing,
+          previewFile: _snapPreviewFile,
+          onlyFillEmptyRetake: _onlyFillEmptyPlacardFields,
+          onRetake: _onRetake,
+          onSnapComplete: (file, w, h) => _onSnapComplete(file, w, h),
+        ),
+        const SizedBox(height: 16),
+        if (_partPk != null)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(L10().stockLocation),
+            title: Text(L10().part),
             subtitle: Text(
-              _locationLabel.isNotEmpty
-                  ? _locationLabel
-                  : L10().quickCountLocationHint,
+              _partLabel.isNotEmpty ? _partLabel : "#$_partPk",
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(TablerIcons.camera),
-                  tooltip: L10().quickCountSnapLocation,
-                  onPressed: () =>
-                      _setSnapExpect(QuickCountReadPlacardExpect.location),
-                ),
-                IconButton(
-                  icon: const Icon(TablerIcons.barcode),
-                  tooltip: L10().barcodeScanLocation,
-                  onPressed: _scanLocation,
-                ),
-                IconButton(
-                  icon: const Icon(TablerIcons.list),
-                  tooltip: L10().quickCountPickLocation,
-                  onPressed: _pickLocation,
-                ),
-              ],
-            ),
+          )
+        else if (!_showsUnmatchedPart)
+          Text(L10().quickCountScanPartFirst),
+        const Divider(),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(L10().stockLocation),
+          subtitle: Text(
+            _locationLabel.isNotEmpty
+                ? _locationLabel
+                : L10().quickCountLocationHint,
           ),
-          const SizedBox(height: 8),
-          if (_systemQtyHint != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                L10().quickCountFindSystemQuantity(
-                  _formatQuantity(_systemQtyHint!),
-                ),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          TextField(
-            controller: _orderRefController,
-            focusNode: _orderRefFocus,
-            onChanged: (_) {
-              setState(() {
-                _orderRefTextHint = null;
-              });
-            },
-            decoration: InputDecoration(
-              labelText: L10().orderRefMoSo,
-              helperText: _orderRefTextHint ?? L10().orderRefMoSoDetail,
-              suffixIcon: IconButton(
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
                 icon: const Icon(TablerIcons.camera),
-                tooltip: L10().quickCountSnapOrder,
+                tooltip: L10().quickCountSnapLocation,
                 onPressed: () =>
-                    _setSnapExpect(QuickCountReadPlacardExpect.order),
+                    _setSnapExpect(QuickCountReadPlacardExpect.location),
               ),
-            ),
-            textInputAction: TextInputAction.next,
-            onSubmitted: (_) => _quantityFocus.requestFocus(),
-          ),
-          if (_hasPartOrUnknown &&
-              !_hasOrder &&
-              _mode == QuickCountAdjustMode.subtract)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                L10().quickCountSubtractNoMoHint,
-                style: Theme.of(context).textTheme.bodySmall,
+              IconButton(
+                icon: const Icon(TablerIcons.barcode),
+                tooltip: L10().barcodeScanLocation,
+                onPressed: _scanLocation,
               ),
-            ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _quantityController,
-            focusNode: _quantityFocus,
-            decoration: InputDecoration(
-              labelText: L10().quantity,
-              helperText: _highlightQuantity
-                  ? L10().quickCountQuantityConfirm
-                  : null,
-              suffixIcon: IconButton(
-                icon: const Icon(TablerIcons.camera),
-                tooltip: L10().quickCountSnapQty,
-                onPressed: () =>
-                    _setSnapExpect(QuickCountReadPlacardExpect.qty),
+              IconButton(
+                icon: const Icon(TablerIcons.list),
+                tooltip: L10().quickCountPickLocation,
+                onPressed: _pickLocation,
               ),
-              filled: _highlightQuantity,
-              fillColor: _highlightQuantity
-                  ? Theme.of(context).colorScheme.secondaryContainer
-                  : null,
-            ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp("[0-9.,]")),
             ],
           ),
-          const SizedBox(height: 16),
-          SegmentedButton<QuickCountAdjustMode>(
-            segments: [
-              ButtonSegment(
-                value: QuickCountAdjustMode.add,
-                label: Text(L10().quickCountAdd),
-                icon: const Icon(TablerIcons.circle_plus),
+        ),
+        const SizedBox(height: 8),
+        if (_systemQtyHint != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              L10().quickCountFindSystemQuantity(
+                _formatQuantity(_systemQtyHint!),
               ),
-              ButtonSegment(
-                value: QuickCountAdjustMode.subtract,
-                label: Text(L10().quickCountSubtract),
-                icon: const Icon(TablerIcons.circle_minus),
-                enabled: !_showsUnmatchedPart,
-              ),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (Set<QuickCountAdjustMode> selected) {
-              if (_showsUnmatchedPart &&
-                  selected.first == QuickCountAdjustMode.subtract) {
-                showSnackIcon(
-                  L10().quickCountSubtractUnavailablePending,
-                  success: false,
-                );
-                return;
-              }
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        TextField(
+          controller: _orderRefController,
+          focusNode: _orderRefFocus,
+          onChanged: (_) {
+            setState(() {
+              _orderRefTextHint = null;
+            });
+          },
+          decoration: InputDecoration(
+            labelText: L10().orderRefMoSo,
+            helperText: _orderRefTextHint ?? L10().orderRefMoSoDetail,
+            suffixIcon: IconButton(
+              icon: const Icon(TablerIcons.camera),
+              tooltip: L10().quickCountSnapOrder,
+              onPressed: () =>
+                  _setSnapExpect(QuickCountReadPlacardExpect.order),
+            ),
+          ),
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _quantityFocus.requestFocus(),
+        ),
+        if (_hasPartOrUnknown &&
+            !_hasOrder &&
+            _mode == QuickCountAdjustMode.subtract)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              L10().quickCountSubtractNoMoHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _quantityController,
+          focusNode: _quantityFocus,
+          decoration: InputDecoration(
+            labelText: L10().quantity,
+            helperText: _highlightQuantity
+                ? L10().quickCountQuantityConfirm
+                : null,
+            suffixIcon: IconButton(
+              icon: const Icon(TablerIcons.camera),
+              tooltip: L10().quickCountSnapQty,
+              onPressed: () => _setSnapExpect(QuickCountReadPlacardExpect.qty),
+            ),
+            filled: _highlightQuantity,
+            fillColor: _highlightQuantity
+                ? Theme.of(context).colorScheme.secondaryContainer
+                : null,
+          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp("[0-9.,]")),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SegmentedButton<QuickCountAdjustMode>(
+          segments: [
+            ButtonSegment(
+              value: QuickCountAdjustMode.add,
+              label: Text(L10().quickCountAdd),
+              icon: const Icon(TablerIcons.circle_plus),
+            ),
+            ButtonSegment(
+              value: QuickCountAdjustMode.subtract,
+              label: Text(L10().quickCountSubtract),
+              icon: const Icon(TablerIcons.circle_minus),
+              enabled: !_showsUnmatchedPart,
+            ),
+          ],
+          selected: {_mode},
+          onSelectionChanged: (Set<QuickCountAdjustMode> selected) {
+            if (_showsUnmatchedPart &&
+                selected.first == QuickCountAdjustMode.subtract) {
+              showSnackIcon(
+                L10().quickCountSubtractUnavailablePending,
+                success: false,
+              );
+              return;
+            }
 
-              setState(() {
-                _mode = selected.first;
-              });
-            },
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: _committing ? null : _commit,
-            icon: const Icon(TablerIcons.check),
-            label: Text(L10().quickCountCommit),
-          ),
-        ],
+            setState(() {
+              _mode = selected.first;
+            });
+          },
+        ),
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: _committing ? null : _commit,
+          icon: const Icon(TablerIcons.check),
+          label: Text(L10().quickCountCommit),
+        ),
+      ],
     );
   }
 }

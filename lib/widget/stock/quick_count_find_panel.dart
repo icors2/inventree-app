@@ -91,16 +91,15 @@ class _QuickCountFindPanelState extends State<QuickCountFindPanel> {
       return true;
     }
 
-    final Set<int> partPks = response.results
-        .map((row) => row.partPk)
-        .toSet();
+    final Set<int> partPks = response.results.map((row) => row.partPk).toSet();
 
     return partPks.length > 1;
   }
 
   @override
   Widget build(BuildContext context) {
-    final String findError = _searchError ??
+    final String findError =
+        _searchError ??
         quickCountFindErrorMessage(
           response: _response,
           searchType: _searchType,
@@ -142,9 +141,7 @@ class _QuickCountFindPanelState extends State<QuickCountFindPanel> {
         const SizedBox(height: 12),
         TextField(
           controller: _queryController,
-          decoration: InputDecoration(
-            labelText: _fieldLabel,
-          ),
+          decoration: InputDecoration(labelText: _fieldLabel),
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _runSearch(),
         ),
@@ -232,14 +229,11 @@ class _QuickCountFindPanelState extends State<QuickCountFindPanel> {
                       if (showPartOnRows) ...[
                         const SizedBox(height: 4),
                         Text(
-                          quickCountPartPrimaryLabel(
-                            row.partIpn,
-                            row.partName,
-                          ),
+                          quickCountPartPrimaryLabel(row.partIpn, row.partName),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                fontWeight: _searchType ==
-                                        QuickCountFindSearchType.part
+                                fontWeight:
+                                    _searchType == QuickCountFindSearchType.part
                                     ? FontWeight.w600
                                     : null,
                               ),

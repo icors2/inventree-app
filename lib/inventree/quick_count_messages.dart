@@ -22,7 +22,8 @@ String quickCountFindErrorMessage({
       return switch (searchType) {
         QuickCountFindSearchType.part => L10().quickCountFindPartsNoStock,
         QuickCountFindSearchType.order => L10().quickCountFindOrderNoStock,
-        QuickCountFindSearchType.location => L10().quickCountFindLocationNoStock,
+        QuickCountFindSearchType.location =>
+          L10().quickCountFindLocationNoStock,
       };
     case "location_not_found":
       return L10().quickCountFindLocationNotFound;
