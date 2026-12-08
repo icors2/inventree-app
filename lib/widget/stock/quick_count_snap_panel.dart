@@ -198,16 +198,26 @@ class _QuickCountSnapPanelState extends State<QuickCountSnapPanel> {
       return Text(L10().quickCountCameraUnavailable);
     }
 
-    final double previewAspectRatio = _camera!.value.aspectRatio;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: AspectRatio(
-            aspectRatio: previewAspectRatio,
-            child: CameraPreview(_camera!),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              // CameraPreview already wraps the stream in an orientation-aware
+              // AspectRatio; do not add another AspectRatio here.
+              final double maxPreviewHeight =
+                  MediaQuery.sizeOf(context).height * 0.55;
+
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth,
+                  maxHeight: maxPreviewHeight,
+                ),
+                child: CameraPreview(_camera!),
+              );
+            },
           ),
         ),
         const SizedBox(height: 8),
