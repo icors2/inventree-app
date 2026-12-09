@@ -106,7 +106,19 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
 
     if (widget.findHandoff != null &&
         widget.findHandoff != oldWidget.findHandoff) {
-      _applyFindHandoff(widget.findHandoff!);
+      final QuickCountFindHandoff pending = widget.findHandoff!;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+
+        if (widget.findHandoff != pending) {
+          return;
+        }
+
+        _applyFindHandoff(pending);
+      });
     }
   }
 

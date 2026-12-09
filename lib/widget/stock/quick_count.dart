@@ -7,6 +7,7 @@ import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/stock/quick_count_find_panel.dart";
 import "package:inventree/widget/stock/quick_count_move_location_panel.dart";
 import "package:inventree/widget/stock/quick_count_workbench.dart";
+import "package:inventree/widget/system_ui.dart";
 
 Future<void> launchQuickCount(BuildContext context) async {
   if (!InvenTreeAPI().checkConnection()) {
@@ -51,7 +52,16 @@ class _QuickCountPageState extends State<QuickCountPage>
     setState(() {
       _findHandoff = handoff;
     });
-    _tabController.index = 0;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+
+      if (_tabController.index != 0) {
+        _tabController.animateTo(0);
+      }
+    });
   }
 
   @override
@@ -68,20 +78,28 @@ class _QuickCountPageState extends State<QuickCountPage>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          QuickCountWorkbenchPage(
-            findHandoff: _findHandoff,
-            onFindHandoffApplied: () {
-              setState(() {
-                _findHandoff = null;
-              });
-            },
-          ),
-          QuickCountFindPanel(onSelectRow: _openCountFromFind),
-          const QuickCountMoveLocationPanel(),
-        ],
+      body: inventreeScaffoldBodyInsets(
+        TabBarView(
+          controller: _tabController,
+          children: [
+            QuickCountWorkbenchPage(
+              findHandoff: _findHandoff,
+              onFindHandoffApplied: () {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) {
+                    return;
+                  }
+
+                  setState(() {
+                    _findHandoff = null;
+                  });
+                });
+              },
+            ),
+            QuickCountFindPanel(onSelectRow: _openCountFromFind),
+            const QuickCountMoveLocationPanel(),
+          ],
+        ),
       ),
     );
   }

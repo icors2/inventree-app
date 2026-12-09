@@ -11,6 +11,7 @@ import "package:inventree/l10.dart";
 import "package:inventree/api.dart";
 import "package:inventree/widget/dialogs.dart";
 import "package:inventree/widget/progress.dart";
+import "package:inventree/widget/system_ui.dart";
 
 /*
  * Act on the result of an authentication step (login, MFA, etc).
@@ -167,7 +168,8 @@ class _InvenTreeLoginState extends State<InvenTreeLoginWidget> {
     }
     return Scaffold(
       appBar: AppBar(title: Text(L10().login)),
-      body: Form(
+      body: inventreeScaffoldBodyInsets(
+        Form(
         key: formKey,
         child: SingleChildScrollView(
           child: Column(
@@ -256,6 +258,7 @@ class _InvenTreeLoginState extends State<InvenTreeLoginWidget> {
             ],
           ),
           padding: EdgeInsets.all(16),
+        ),
         ),
       ),
     );
