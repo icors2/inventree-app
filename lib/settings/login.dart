@@ -170,95 +170,95 @@ class _InvenTreeLoginState extends State<InvenTreeLoginWidget> {
       appBar: AppBar(title: Text(L10().login)),
       body: inventreeScaffoldBodyInsets(
         Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ...before,
-              TextFormField(
-                decoration: InputDecoration(
-                  labelText: L10().username,
-                  labelStyle: TextStyle(fontWeight: FontWeight.bold),
-                  hintText: L10().enterUsername,
-                ),
-                initialValue: widget.profile.username,
-                autofocus: widget.profile.username.isEmpty,
-                autocorrect: false,
-                keyboardType: TextInputType.text,
-                autofillHints: [AutofillHints.username],
-                onSaved: (value) {
-                  username = value?.trim() ?? "";
-                },
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return L10().usernameEmpty;
-                  }
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.max,
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...before,
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: L10().username,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                    hintText: L10().enterUsername,
+                  ),
+                  initialValue: widget.profile.username,
+                  autofocus: widget.profile.username.isEmpty,
+                  autocorrect: false,
+                  keyboardType: TextInputType.text,
+                  autofillHints: [AutofillHints.username],
+                  onSaved: (value) {
+                    username = value?.trim() ?? "";
+                  },
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return L10().usernameEmpty;
+                    }
 
-                  return null;
-                },
-              ),
-              TextFormField(
-                decoration: InputDecoration(
-                  labelText: L10().password,
-                  labelStyle: TextStyle(fontWeight: FontWeight.bold),
-                  hintText: L10().enterPassword,
-                  suffixIcon: IconButton(
-                    icon: _obscured
-                        ? Icon(TablerIcons.eye)
-                        : Icon(TablerIcons.eye_off),
-                    onPressed: () {
-                      setState(() {
-                        _obscured = !_obscured;
-                      });
+                    return null;
+                  },
+                ),
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: L10().password,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                    hintText: L10().enterPassword,
+                    suffixIcon: IconButton(
+                      icon: _obscured
+                          ? Icon(TablerIcons.eye)
+                          : Icon(TablerIcons.eye_off),
+                      onPressed: () {
+                        setState(() {
+                          _obscured = !_obscured;
+                        });
+                      },
+                    ),
+                  ),
+                  initialValue: "",
+                  autofocus: widget.profile.username.isNotEmpty,
+                  keyboardType: TextInputType.visiblePassword,
+                  autofillHints: [AutofillHints.password],
+                  obscureText: _obscured,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (value) {
+                    _doLogin(context);
+                  },
+                  onSaved: (value) {
+                    // Do not trim - whitespace is a valid password character
+                    password = value ?? "";
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return L10().passwordEmpty;
+                    }
+
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      backgroundColor: COLOR_SUCCESS,
+                      foregroundColor: Colors.black87,
+                      textStyle: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    icon: Icon(TablerIcons.login),
+                    label: Text(L10().login),
+                    onPressed: () async {
+                      _doLogin(context);
                     },
                   ),
                 ),
-                initialValue: "",
-                autofocus: widget.profile.username.isNotEmpty,
-                keyboardType: TextInputType.visiblePassword,
-                autofillHints: [AutofillHints.password],
-                obscureText: _obscured,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (value) {
-                  _doLogin(context);
-                },
-                onSaved: (value) {
-                  // Do not trim - whitespace is a valid password character
-                  password = value ?? "";
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return L10().passwordEmpty;
-                  }
-
-                  return null;
-                },
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    backgroundColor: COLOR_SUCCESS,
-                    foregroundColor: Colors.black87,
-                    textStyle: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  icon: Icon(TablerIcons.login),
-                  label: Text(L10().login),
-                  onPressed: () async {
-                    _doLogin(context);
-                  },
-                ),
-              ),
-              ...after,
-            ],
+                ...after,
+              ],
+            ),
+            padding: EdgeInsets.all(16),
           ),
-          padding: EdgeInsets.all(16),
-        ),
         ),
       ),
     );
