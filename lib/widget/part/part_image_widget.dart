@@ -9,6 +9,7 @@ import "package:inventree/widget/fields.dart";
 import "package:inventree/widget/image_upload.dart";
 import "package:inventree/widget/refreshable_state.dart";
 import "package:inventree/widget/snacks.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class PartImageWidget extends StatefulWidget {
   const PartImageWidget(this.part, {Key? key}) : super(key: key);
@@ -63,19 +64,21 @@ class _PartImageState extends RefreshableState<PartImageWidget> {
     final bool confirm =
         await showDialog(
           context: context,
-          builder: (BuildContext context) => AlertDialog(
-            title: Text(L10().deleteImage),
-            content: Text(L10().deleteImageConfirmation),
-            actions: [
-              TextButton(
-                child: Text(L10().cancel),
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              TextButton(
-                child: Text(L10().delete),
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ],
+          builder: (BuildContext context) => inventreeInsetDialog(
+            AlertDialog(
+              title: Text(L10().deleteImage),
+              content: Text(L10().deleteImageConfirmation),
+              actions: [
+                TextButton(
+                  child: Text(L10().cancel),
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+                TextButton(
+                  child: Text(L10().delete),
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
+              ],
+            ),
           ),
         ) ??
         false;

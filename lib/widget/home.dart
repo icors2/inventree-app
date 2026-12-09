@@ -31,6 +31,7 @@ import "package:inventree/widget/build/build_list.dart";
 import "package:inventree/widget/refreshable_state.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/company/company_list.dart";
+import "package:inventree/widget/system_ui.dart";
 
 /// Home screen tile that opens the camera-based Quick Count flow (widget tests skip).
 const Key kHomeQuickCountTileKey = Key("homeQuickCountTile");
@@ -893,7 +894,9 @@ class _InvenTreeHomePageState extends State<InvenTreeHomePage>
         ],
       ),
       drawer: InvenTreeDrawer(context),
-      body: RefreshIndicator(onRefresh: _onRefresh, child: getBody(context)),
+      body: inventreeScaffoldBodyInsets(
+        RefreshIndicator(onRefresh: _onRefresh, child: getBody(context)),
+      ),
       bottomNavigationBar: InvenTreeAPI().isConnected()
           ? buildBottomAppBar(context, homeKey)
           : null,

@@ -46,6 +46,15 @@ void main() {
       for (var test in tests.entries) {
         expect(api.makeApiUrl(test.key), equals(test.value));
       }
+
+      expect(
+        api.makePluginUrl("plugin/shopfloorbarcode/find/"),
+        "http://localhost:8000/plugin/shopfloorbarcode/find/",
+      );
+      expect(
+        api.makeApiUrl("plugin/shopfloorbarcode/find/"),
+        "http://localhost:8000/api/plugin/shopfloorbarcode/find/",
+      );
     });
   });
 

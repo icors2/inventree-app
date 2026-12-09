@@ -3,6 +3,7 @@ import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 
 import "package:inventree/l10.dart";
 import "package:inventree/preferences.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class InvenTreePurchaseOrderSettingsWidget extends StatefulWidget {
   @override
@@ -45,58 +46,60 @@ class _InvenTreePurchaseOrderSettingsState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(L10().purchaseOrderSettings)),
-      body: Container(
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(L10().purchaseOrderEnable),
-              subtitle: Text(L10().purchaseOrderEnableDetail),
-              leading: Icon(TablerIcons.shopping_cart),
-              trailing: Switch(
-                value: poEnable,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_PO_ENABLE, value);
-                  setState(() {
-                    poEnable = value;
-                  });
-                },
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: [
+              ListTile(
+                title: Text(L10().purchaseOrderEnable),
+                subtitle: Text(L10().purchaseOrderEnableDetail),
+                leading: Icon(TablerIcons.shopping_cart),
+                trailing: Switch(
+                  value: poEnable,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(INV_PO_ENABLE, value);
+                    setState(() {
+                      poEnable = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().purchaseOrderShowCamera),
-              subtitle: Text(L10().purchaseOrderShowCameraDetail),
-              leading: Icon(TablerIcons.camera),
-              trailing: Switch(
-                value: poShowCamera,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_PO_SHOW_CAMERA,
-                    value,
-                  );
-                  setState(() {
-                    poShowCamera = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().purchaseOrderShowCamera),
+                subtitle: Text(L10().purchaseOrderShowCameraDetail),
+                leading: Icon(TablerIcons.camera),
+                trailing: Switch(
+                  value: poShowCamera,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_PO_SHOW_CAMERA,
+                      value,
+                    );
+                    setState(() {
+                      poShowCamera = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().purchaseOrderConfirmScan),
-              subtitle: Text(L10().purchaseOrderConfirmScanDetail),
-              leading: Icon(TablerIcons.barcode),
-              trailing: Switch(
-                value: poConfirmScan,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_PO_CONFIRM_SCAN,
-                    value,
-                  );
-                  setState(() {
-                    poConfirmScan = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().purchaseOrderConfirmScan),
+                subtitle: Text(L10().purchaseOrderConfirmScanDetail),
+                leading: Icon(TablerIcons.barcode),
+                trailing: Switch(
+                  value: poConfirmScan,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_PO_CONFIRM_SCAN,
+                      value,
+                    );
+                    setState(() {
+                      poConfirmScan = value;
+                    });
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

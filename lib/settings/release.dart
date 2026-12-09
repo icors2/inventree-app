@@ -4,6 +4,7 @@ import "package:url_launcher/url_launcher.dart";
 
 import "package:inventree/l10.dart";
 import "package:inventree/helpers.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class ReleaseNotesWidget extends StatelessWidget {
   const ReleaseNotesWidget(this.releaseNotes);
@@ -14,15 +15,17 @@ class ReleaseNotesWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(L10().releaseNotes)),
-      body: Markdown(
-        selectable: false,
-        data: releaseNotes,
-        onTapLink: (url, href, title) {
-          var link = href ?? "";
-          if (link.isNotEmpty) {
-            openLink(link);
-          }
-        },
+      body: inventreeScaffoldBodyInsets(
+        Markdown(
+          selectable: false,
+          data: releaseNotes,
+          onTapLink: (url, href, title) {
+            var link = href ?? "";
+            if (link.isNotEmpty) {
+              openLink(link);
+            }
+          },
+        ),
       ),
     );
   }
@@ -46,15 +49,17 @@ class CreditsWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(L10().credits)),
-      body: Markdown(
-        selectable: false,
-        data: credits,
-        onTapLink: (url, href, title) {
-          var link = href ?? "";
-          if (link.isNotEmpty) {
-            openLink(link);
-          }
-        },
+      body: inventreeScaffoldBodyInsets(
+        Markdown(
+          selectable: false,
+          data: credits,
+          onTapLink: (url, href, title) {
+            var link = href ?? "";
+            if (link.isNotEmpty) {
+              openLink(link);
+            }
+          },
+        ),
       ),
     );
   }

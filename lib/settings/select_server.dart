@@ -6,6 +6,7 @@ import "package:inventree/settings/login.dart";
 
 import "package:inventree/app_colors.dart";
 import "package:inventree/widget/dialogs.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/api.dart";
 import "package:inventree/auth/auth_manager.dart";
@@ -188,63 +189,65 @@ class _InvenTreeSelectServerState extends State<InvenTreeSelectServerWidget> {
   void _showProfileActions(BuildContext context, UserProfile profile) {
     OneContext().showDialog(
       builder: (BuildContext context) {
-        return SimpleDialog(
-          title: Text(profile.name),
-          children: <Widget>[
-            Divider(),
-            SimpleDialogOption(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _selectProfile(context, profile);
-              },
-              child: ListTile(
-                title: Text(L10().profileConnect),
-                leading: Icon(TablerIcons.server),
-              ),
-            ),
-            SimpleDialogOption(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _editProfile(context, userProfile: profile);
-              },
-              child: ListTile(
-                title: Text(L10().profileEdit),
-                leading: Icon(TablerIcons.edit),
-              ),
-            ),
-            SimpleDialogOption(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _logoutProfile(context, userProfile: profile);
-              },
-              child: ListTile(
-                title: Text(L10().profileLogout),
-                leading: Icon(TablerIcons.logout),
-              ),
-            ),
-            Divider(),
-            SimpleDialogOption(
-              onPressed: () {
-                Navigator.of(context).pop();
-                confirmationDialog(
-                  L10().delete,
-                  L10().profileDelete + "?",
-                  color: COLOR_DANGER,
-                  icon: TablerIcons.trash,
-                  onAccept: () {
-                    _deleteProfile(profile);
-                  },
-                );
-              },
-              child: ListTile(
-                title: Text(
-                  L10().profileDelete,
-                  style: TextStyle(color: COLOR_DANGER),
+        return inventreeInsetDialog(
+          SimpleDialog(
+            title: Text(profile.name),
+            children: <Widget>[
+              Divider(),
+              SimpleDialogOption(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _selectProfile(context, profile);
+                },
+                child: ListTile(
+                  title: Text(L10().profileConnect),
+                  leading: Icon(TablerIcons.server),
                 ),
-                leading: Icon(TablerIcons.trash, color: COLOR_DANGER),
               ),
-            ),
-          ],
+              SimpleDialogOption(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _editProfile(context, userProfile: profile);
+                },
+                child: ListTile(
+                  title: Text(L10().profileEdit),
+                  leading: Icon(TablerIcons.edit),
+                ),
+              ),
+              SimpleDialogOption(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _logoutProfile(context, userProfile: profile);
+                },
+                child: ListTile(
+                  title: Text(L10().profileLogout),
+                  leading: Icon(TablerIcons.logout),
+                ),
+              ),
+              Divider(),
+              SimpleDialogOption(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  confirmationDialog(
+                    L10().delete,
+                    L10().profileDelete + "?",
+                    color: COLOR_DANGER,
+                    icon: TablerIcons.trash,
+                    onAccept: () {
+                      _deleteProfile(profile);
+                    },
+                  );
+                },
+                child: ListTile(
+                  title: Text(
+                    L10().profileDelete,
+                    style: TextStyle(color: COLOR_DANGER),
+                  ),
+                  leading: Icon(TablerIcons.trash, color: COLOR_DANGER),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -308,12 +311,14 @@ class _InvenTreeSelectServerState extends State<InvenTreeSelectServerWidget> {
           ),
         ],
       ),
-      body: Container(
-        child: ListView(
-          children: ListTile.divideTiles(
-            context: context,
-            tiles: children,
-          ).toList(),
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: ListTile.divideTiles(
+              context: context,
+              tiles: children,
+            ).toList(),
+          ),
         ),
       ),
     );
@@ -377,138 +382,140 @@ class _ProfileEditState extends State<ProfileEditWidget> {
           ),
         ],
       ),
-      body: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextFormField(
-                decoration: InputDecoration(
-                  labelText: L10().profileName,
-                  labelStyle: TextStyle(fontWeight: FontWeight.bold),
+      body: inventreeScaffoldBodyInsets(
+        Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.max,
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: L10().profileName,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  initialValue: widget.profile?.name ?? "",
+                  maxLines: 1,
+                  keyboardType: TextInputType.text,
+                  onSaved: (value) {
+                    name = value?.trim() ?? "";
+                  },
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return L10().valueCannotBeEmpty;
+                    }
+
+                    return null;
+                  },
                 ),
-                initialValue: widget.profile?.name ?? "",
-                maxLines: 1,
-                keyboardType: TextInputType.text,
-                onSaved: (value) {
-                  name = value?.trim() ?? "";
-                },
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return L10().valueCannotBeEmpty;
-                  }
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: L10().server,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                    hintText: "http[s]://<server>:<port>",
+                  ),
+                  initialValue: widget.profile?.server ?? "",
+                  keyboardType: TextInputType.url,
+                  onSaved: (value) {
+                    server = value?.trim() ?? "";
+                  },
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return L10().serverEmpty;
+                    }
 
-                  return null;
-                },
-              ),
-              TextFormField(
-                decoration: InputDecoration(
-                  labelText: L10().server,
-                  labelStyle: TextStyle(fontWeight: FontWeight.bold),
-                  hintText: "http[s]://<server>:<port>",
-                ),
-                initialValue: widget.profile?.server ?? "",
-                keyboardType: TextInputType.url,
-                onSaved: (value) {
-                  server = value?.trim() ?? "";
-                },
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return L10().serverEmpty;
-                  }
+                    value = value.trim();
 
-                  value = value.trim();
-
-                  // Spaces are bad
-                  if (value.contains(" ")) {
-                    return L10().invalidHost;
-                  }
-
-                  if (!value.startsWith("http:") &&
-                      !value.startsWith("https:")) {
-                    // return L10().serverStart;
-                  }
-
-                  Uri? _uri = Uri.tryParse(value);
-
-                  if (_uri == null || _uri.host.isEmpty) {
-                    return L10().invalidHost;
-                  } else {
-                    Uri uri = Uri.parse(value);
-
-                    if (uri.hasScheme) {
-                      if (![
-                        "http",
-                        "https",
-                      ].contains(uri.scheme.toLowerCase())) {
-                        return L10().serverStart;
-                      }
-                    } else {
+                    // Spaces are bad
+                    if (value.contains(" ")) {
                       return L10().invalidHost;
                     }
-                  }
 
-                  // Everything is OK
-                  return null;
-                },
-              ),
-              Divider(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  L10().connectionCheckDetail,
-                  style: Theme.of(context).textTheme.bodySmall,
+                    if (!value.startsWith("http:") &&
+                        !value.startsWith("https:")) {
+                      // return L10().serverStart;
+                    }
+
+                    Uri? _uri = Uri.tryParse(value);
+
+                    if (_uri == null || _uri.host.isEmpty) {
+                      return L10().invalidHost;
+                    } else {
+                      Uri uri = Uri.parse(value);
+
+                      if (uri.hasScheme) {
+                        if (![
+                          "http",
+                          "https",
+                        ].contains(uri.scheme.toLowerCase())) {
+                          return L10().serverStart;
+                        }
+                      } else {
+                        return L10().invalidHost;
+                      }
+                    }
+
+                    // Everything is OK
+                    return null;
+                  },
                 ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  label: Text(L10().connectionCheck),
-                  icon: serverStatus == true
-                      ? Icon(TablerIcons.circle_check, color: COLOR_SUCCESS)
-                      : serverStatus == false
-                      ? Icon(TablerIcons.circle_x, color: COLOR_DANGER)
-                      : Icon(TablerIcons.question_mark, color: COLOR_WARNING),
-                  onPressed: serverChecking
-                      ? null
-                      : () async {
-                          if (serverChecking) {
-                            return;
-                          }
+                Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    L10().connectionCheckDetail,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    label: Text(L10().connectionCheck),
+                    icon: serverStatus == true
+                        ? Icon(TablerIcons.circle_check, color: COLOR_SUCCESS)
+                        : serverStatus == false
+                        ? Icon(TablerIcons.circle_x, color: COLOR_DANGER)
+                        : Icon(TablerIcons.question_mark, color: COLOR_WARNING),
+                    onPressed: serverChecking
+                        ? null
+                        : () async {
+                            if (serverChecking) {
+                              return;
+                            }
 
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
+                            if (!formKey.currentState!.validate()) {
+                              return;
+                            }
 
-                          if (mounted) {
-                            setState(() {
-                              serverStatus = null;
-                              serverChecking = true;
-                            });
-                          }
-
-                          formKey.currentState!.save();
-
-                          InvenTreeAPI().checkServer(server: server).then((
-                            result,
-                          ) {
                             if (mounted) {
                               setState(() {
-                                serverStatus = result;
-                                serverChecking = false;
+                                serverStatus = null;
+                                serverChecking = true;
                               });
                             }
-                          });
-                        },
+
+                            formKey.currentState!.save();
+
+                            InvenTreeAPI().checkServer(server: server).then((
+                              result,
+                            ) {
+                              if (mounted) {
+                                setState(() {
+                                  serverStatus = result;
+                                  serverChecking = false;
+                                });
+                              }
+                            });
+                          },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
+            padding: EdgeInsets.all(16),
           ),
-          padding: EdgeInsets.all(16),
         ),
       ),
     );

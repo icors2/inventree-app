@@ -16,6 +16,7 @@ import "package:inventree/settings/purchase_order_settings.dart";
 import "package:inventree/settings/sales_order_settings.dart";
 
 import "package:inventree/widget/link_icon.dart";
+import "package:inventree/widget/system_ui.dart";
 
 // InvenTree settings view
 class InvenTreeSettingsWidget extends StatefulWidget {
@@ -43,131 +44,133 @@ class _InvenTreeSettingsState extends State<InvenTreeSettingsWidget> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(title: Text(L10().settings)),
-      body: Center(
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(L10().server),
-              subtitle: Text(L10().configureServer),
-              leading: Icon(TablerIcons.server, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InvenTreeSelectServerWidget(),
-                  ),
-                );
-              },
-            ),
-            Divider(),
-            ListTile(
-              title: Text(L10().appSettings),
-              subtitle: Text(L10().appSettingsDetails),
-              leading: Icon(TablerIcons.settings, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InvenTreeAppSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().homeScreen),
-              subtitle: Text(L10().homeScreenSettings),
-              leading: Icon(TablerIcons.home, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => HomeScreenSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().barcodes),
-              subtitle: Text(L10().barcodeSettings),
-              leading: Icon(TablerIcons.barcode, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InvenTreeBarcodeSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().part),
-              subtitle: Text(L10().partSettings),
-              leading: Icon(TablerIcons.box, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InvenTreePartSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().stock),
-              subtitle: Text(L10().stockSettings),
-              leading: Icon(TablerIcons.packages, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InvenTreeStockSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().purchaseOrder),
-              subtitle: Text(L10().purchaseOrderSettings),
-              leading: Icon(TablerIcons.shopping_cart, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        InvenTreePurchaseOrderSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().salesOrder),
-              subtitle: Text(L10().salesOrderSettings),
-              leading: Icon(TablerIcons.truck, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InvenTreeSalesOrderSettingsWidget(),
-                  ),
-                );
-              },
-            ),
-            Divider(),
-            ListTile(
-              title: Text(L10().about),
-              leading: Icon(TablerIcons.info_circle, color: COLOR_ACTION),
-              trailing: LinkIcon(),
-              onTap: _about,
-            ),
-          ],
+      body: inventreeScaffoldBodyInsets(
+        Center(
+          child: ListView(
+            children: [
+              ListTile(
+                title: Text(L10().server),
+                subtitle: Text(L10().configureServer),
+                leading: Icon(TablerIcons.server, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InvenTreeSelectServerWidget(),
+                    ),
+                  );
+                },
+              ),
+              Divider(),
+              ListTile(
+                title: Text(L10().appSettings),
+                subtitle: Text(L10().appSettingsDetails),
+                leading: Icon(TablerIcons.settings, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InvenTreeAppSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().homeScreen),
+                subtitle: Text(L10().homeScreenSettings),
+                leading: Icon(TablerIcons.home, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => HomeScreenSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().barcodes),
+                subtitle: Text(L10().barcodeSettings),
+                leading: Icon(TablerIcons.barcode, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InvenTreeBarcodeSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().part),
+                subtitle: Text(L10().partSettings),
+                leading: Icon(TablerIcons.box, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InvenTreePartSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().stock),
+                subtitle: Text(L10().stockSettings),
+                leading: Icon(TablerIcons.packages, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InvenTreeStockSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().purchaseOrder),
+                subtitle: Text(L10().purchaseOrderSettings),
+                leading: Icon(TablerIcons.shopping_cart, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          InvenTreePurchaseOrderSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().salesOrder),
+                subtitle: Text(L10().salesOrderSettings),
+                leading: Icon(TablerIcons.truck, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InvenTreeSalesOrderSettingsWidget(),
+                    ),
+                  );
+                },
+              ),
+              Divider(),
+              ListTile(
+                title: Text(L10().about),
+                leading: Icon(TablerIcons.info_circle, color: COLOR_ACTION),
+                trailing: LinkIcon(),
+                onTap: _about,
+              ),
+            ],
+          ),
         ),
       ),
     );

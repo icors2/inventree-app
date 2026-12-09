@@ -1,16 +1,21 @@
 import "dart:io";
-import "dart:typed_data";
 
 import "package:camera/camera.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 
+import "package:inventree/inventree/app_route_observer.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
 import "package:inventree/inventree/quick_count_snap_image.dart";
 import "package:inventree/l10.dart";
 
 typedef QuickCountSnapComplete =
     void Function(File uploadFile, int width, int height);
+
+bool _skipLiveCameraInitForTests() {
+  return !kIsWeb && Platform.environment.containsKey("FLUTTER_TEST");
+}
 
 /*
  * High-resolution placard snap (square cover JPEG) for read-placard uploads.
@@ -37,18 +42,41 @@ class QuickCountSnapPanel extends StatefulWidget {
   State<QuickCountSnapPanel> createState() => _QuickCountSnapPanelState();
 }
 
-class _QuickCountSnapPanelState extends State<QuickCountSnapPanel> {
+class _QuickCountSnapPanelState extends State<QuickCountSnapPanel>
+    with WidgetsBindingObserver, RouteAware {
   CameraController? _camera;
   bool _initializing = true;
   String? _initError;
+  bool _routeSubscribed = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.previewFile == null) {
-      _initCamera();
+      if (_skipLiveCameraInitForTests()) {
+        _initializing = false;
+      } else {
+        _initCamera();
+      }
     } else {
       _initializing = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final ModalRoute<void>? route = ModalRoute.of(context);
+    // Subscribe to the enclosing page route (e.g. Quick Count). Pushed barcode
+    // routes (MaterialPageRoute / PageRouteBuilder) trigger didPushNext/didPopNext.
+    if (route is PageRoute) {
+      if (_routeSubscribed) {
+        inventreeRouteObserver.unsubscribe(this);
+      }
+      inventreeRouteObserver.subscribe(this, route);
+      _routeSubscribed = true;
     }
   }
 
@@ -59,6 +87,59 @@ class _QuickCountSnapPanelState extends State<QuickCountSnapPanel> {
     if (oldWidget.previewFile != null && widget.previewFile == null) {
       _initCamera();
     }
+  }
+
+  @override
+  void didPushNext() {
+    _releaseCamera();
+  }
+
+  @override
+  void didPopNext() {
+    _restartLivePreview();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.previewFile != null) {
+      return;
+    }
+
+    if (state == AppLifecycleState.resumed) {
+      _restartLivePreview();
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _releaseCamera();
+    }
+  }
+
+  Future<void> _releaseCamera() async {
+    if (widget.previewFile != null) {
+      return;
+    }
+
+    final CameraController? existing = _camera;
+    _camera = null;
+
+    if (existing != null) {
+      await existing.dispose();
+    }
+
+    if (mounted && widget.previewFile == null) {
+      setState(() {
+        _initializing = true;
+        _initError = null;
+      });
+    }
+  }
+
+  Future<void> _restartLivePreview() async {
+    if (widget.previewFile != null || !mounted) {
+      return;
+    }
+
+    await _releaseCamera();
+    await _initCamera();
   }
 
   Future<void> _initCamera() async {
@@ -97,6 +178,10 @@ class _QuickCountSnapPanelState extends State<QuickCountSnapPanel> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_routeSubscribed) {
+      inventreeRouteObserver.unsubscribe(this);
+    }
     _camera?.dispose();
     super.dispose();
   }
@@ -203,7 +288,22 @@ class _QuickCountSnapPanelState extends State<QuickCountSnapPanel> {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: SizedBox(height: 240, child: CameraPreview(_camera!)),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              // CameraPreview already wraps the stream in an orientation-aware
+              // AspectRatio; do not add another AspectRatio here.
+              final double maxPreviewHeight =
+                  MediaQuery.sizeOf(context).height * 0.55;
+
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth,
+                  maxHeight: maxPreviewHeight,
+                ),
+                child: CameraPreview(_camera!),
+              );
+            },
+          ),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(

@@ -15,6 +15,7 @@ import "package:inventree/preferences.dart";
 
 import "package:inventree/widget/dialogs.dart";
 import "package:inventree/widget/progress.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class InvenTreeAppSettingsWidget extends StatefulWidget {
   @override
@@ -172,211 +173,227 @@ class _InvenTreeAppSettingsState extends State<InvenTreeAppSettingsWidget> {
     return Scaffold(
       key: _settingsKey,
       appBar: AppBar(title: Text(L10().appSettings)),
-      body: Container(
-        child: ListView(
-          children: [
-            /* Sound Settings */
-            Divider(height: 3),
-            ListTile(
-              title: Text(
-                L10().appSettings,
-                style: TextStyle(fontWeight: FontWeight.bold),
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: [
+              /* Sound Settings */
+              Divider(height: 3),
+              ListTile(
+                title: Text(
+                  L10().appSettings,
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                leading: Icon(TablerIcons.device_mobile),
               ),
-              leading: Icon(TablerIcons.device_mobile),
-            ),
-            ListTile(
-              title: Text(L10().darkMode),
-              subtitle: Text(L10().darkModeEnable),
-              leading: Icon(TablerIcons.sun_moon),
-              trailing: Switch(
-                value: darkMode,
-                onChanged: (bool value) {
-                  if (value) {
-                    AdaptiveTheme.of(context).setDark();
-                  } else {
-                    AdaptiveTheme.of(context).setLight();
-                  }
-                  setState(() {
-                    darkMode = value;
-                  });
-                },
-              ),
-            ),
-            ListTile(
-              title: Text(L10().showPkValue),
-              subtitle: Text(L10().showPkValueDetail),
-              leading: Icon(TablerIcons.hash),
-              trailing: Switch(
-                value: showPk,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_SHOW_PK, value);
-                  setState(() {
-                    showPk = value;
-                  });
-                },
-              ),
-            ),
-            ListTile(
-              title: Text(L10().history),
-              subtitle: Text(L10().historyDetail),
-              leading: Icon(TablerIcons.history),
-              trailing: Switch(
-                value: showHistory,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_SHOW_HISTORY, value);
-                  setState(() {
-                    showHistory = value;
-                  });
-                },
-              ),
-            ),
-            GestureDetector(
-              child: ListTile(
-                title: Text(L10().orientation),
-                subtitle: Text(L10().orientationDetail),
-                leading: Icon(Icons.screen_rotation_alt),
-                trailing: Icon(orientationIcon),
-              ),
-              onTap: () async {
-                choiceDialog(
-                  L10().orientation,
-                  [
-                    ListTile(
-                      leading: Icon(
-                        Icons.screen_rotation,
-                        color: screenOrientation == SCREEN_ORIENTATION_SYSTEM
-                            ? COLOR_ACTION
-                            : null,
-                      ),
-                      title: Text(L10().orientationSystem),
-                    ),
-                    ListTile(
-                      leading: Icon(
-                        Icons.screen_lock_portrait,
-                        color: screenOrientation == SCREEN_ORIENTATION_PORTRAIT
-                            ? COLOR_ACTION
-                            : null,
-                      ),
-                      title: Text(L10().orientationPortrait),
-                    ),
-                    ListTile(
-                      leading: Icon(
-                        Icons.screen_lock_landscape,
-                        color: screenOrientation == SCREEN_ORIENTATION_LANDSCAPE
-                            ? COLOR_ACTION
-                            : null,
-                      ),
-                      title: Text(L10().orientationLandscape),
-                    ),
-                  ],
-                  onSelected: (idx) async {
-                    screenOrientation = idx as int;
-
-                    InvenTreeSettingsManager().setValue(
-                      INV_SCREEN_ORIENTATION,
-                      screenOrientation,
-                    );
-
-                    setState(() {});
+              ListTile(
+                title: Text(L10().darkMode),
+                subtitle: Text(L10().darkModeEnable),
+                leading: Icon(TablerIcons.sun_moon),
+                trailing: Switch(
+                  value: darkMode,
+                  onChanged: (bool value) {
+                    if (value) {
+                      AdaptiveTheme.of(context).setDark();
+                    } else {
+                      AdaptiveTheme.of(context).setLight();
+                    }
+                    setState(() {
+                      darkMode = value;
+                    });
                   },
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().labelPrinting),
-              subtitle: Text(L10().labelPrintingDetail),
-              leading: Icon(TablerIcons.printer),
-              trailing: Switch(
-                value: enableLabelPrinting,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_ENABLE_LABEL_PRINTING,
-                    value,
+                ),
+              ),
+              ListTile(
+                title: Text(L10().showPkValue),
+                subtitle: Text(L10().showPkValueDetail),
+                leading: Icon(TablerIcons.hash),
+                trailing: Switch(
+                  value: showPk,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(INV_SHOW_PK, value);
+                    setState(() {
+                      showPk = value;
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: Text(L10().history),
+                subtitle: Text(L10().historyDetail),
+                leading: Icon(TablerIcons.history),
+                trailing: Switch(
+                  value: showHistory,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_SHOW_HISTORY,
+                      value,
+                    );
+                    setState(() {
+                      showHistory = value;
+                    });
+                  },
+                ),
+              ),
+              GestureDetector(
+                child: ListTile(
+                  title: Text(L10().orientation),
+                  subtitle: Text(L10().orientationDetail),
+                  leading: Icon(Icons.screen_rotation_alt),
+                  trailing: Icon(orientationIcon),
+                ),
+                onTap: () async {
+                  choiceDialog(
+                    L10().orientation,
+                    [
+                      ListTile(
+                        leading: Icon(
+                          Icons.screen_rotation,
+                          color: screenOrientation == SCREEN_ORIENTATION_SYSTEM
+                              ? COLOR_ACTION
+                              : null,
+                        ),
+                        title: Text(L10().orientationSystem),
+                      ),
+                      ListTile(
+                        leading: Icon(
+                          Icons.screen_lock_portrait,
+                          color:
+                              screenOrientation == SCREEN_ORIENTATION_PORTRAIT
+                              ? COLOR_ACTION
+                              : null,
+                        ),
+                        title: Text(L10().orientationPortrait),
+                      ),
+                      ListTile(
+                        leading: Icon(
+                          Icons.screen_lock_landscape,
+                          color:
+                              screenOrientation == SCREEN_ORIENTATION_LANDSCAPE
+                              ? COLOR_ACTION
+                              : null,
+                        ),
+                        title: Text(L10().orientationLandscape),
+                      ),
+                    ],
+                    onSelected: (idx) async {
+                      screenOrientation = idx as int;
+
+                      InvenTreeSettingsManager().setValue(
+                        INV_SCREEN_ORIENTATION,
+                        screenOrientation,
+                      );
+
+                      setState(() {});
+                    },
                   );
-                  setState(() {
-                    enableLabelPrinting = value;
-                  });
                 },
               ),
-            ),
-            ListTile(
-              title: Text(L10().strictHttps),
-              subtitle: Text(L10().strictHttpsDetails),
-              leading: Icon(TablerIcons.lock),
-              trailing: Switch(
-                value: strictHttps,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_STRICT_HTTPS, value);
-                  InvenTreeAPI().onStrictHttpsChanged(value);
-                  setState(() {
-                    strictHttps = value;
-                  });
+              ListTile(
+                title: Text(L10().labelPrinting),
+                subtitle: Text(L10().labelPrintingDetail),
+                leading: Icon(TablerIcons.printer),
+                trailing: Switch(
+                  value: enableLabelPrinting,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_ENABLE_LABEL_PRINTING,
+                      value,
+                    );
+                    setState(() {
+                      enableLabelPrinting = value;
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: Text(L10().strictHttps),
+                subtitle: Text(L10().strictHttpsDetails),
+                leading: Icon(TablerIcons.lock),
+                trailing: Switch(
+                  value: strictHttps,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_STRICT_HTTPS,
+                      value,
+                    );
+                    InvenTreeAPI().onStrictHttpsChanged(value);
+                    setState(() {
+                      strictHttps = value;
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: Text(L10().language),
+                subtitle: Text(languageName),
+                leading: Icon(TablerIcons.language),
+                onTap: () async {
+                  _selectLocale(context);
                 },
               ),
-            ),
-            ListTile(
-              title: Text(L10().language),
-              subtitle: Text(languageName),
-              leading: Icon(TablerIcons.language),
-              onTap: () async {
-                _selectLocale(context);
-              },
-            ),
-            ListTile(
-              title: Text(L10().errorReportUpload),
-              subtitle: Text(L10().errorReportUploadDetails),
-              leading: Icon(TablerIcons.bug),
-              trailing: Switch(
-                value: reportErrors,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_REPORT_ERRORS, value);
-                  setState(() {
-                    reportErrors = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().errorReportUpload),
+                subtitle: Text(L10().errorReportUploadDetails),
+                leading: Icon(TablerIcons.bug),
+                trailing: Switch(
+                  value: reportErrors,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_REPORT_ERRORS,
+                      value,
+                    );
+                    setState(() {
+                      reportErrors = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(
-                L10().sounds,
-                style: TextStyle(fontWeight: FontWeight.bold),
+              ListTile(
+                title: Text(
+                  L10().sounds,
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                leading: Icon(TablerIcons.volume),
               ),
-              leading: Icon(TablerIcons.volume),
-            ),
-            Divider(),
-            ListTile(
-              title: Text(L10().serverError),
-              subtitle: Text(L10().soundOnServerError),
-              leading: Icon(TablerIcons.server),
-              trailing: Switch(
-                value: serverSounds,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_SOUNDS_SERVER, value);
-                  setState(() {
-                    serverSounds = value;
-                  });
-                },
+              Divider(),
+              ListTile(
+                title: Text(L10().serverError),
+                subtitle: Text(L10().soundOnServerError),
+                leading: Icon(TablerIcons.server),
+                trailing: Switch(
+                  value: serverSounds,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_SOUNDS_SERVER,
+                      value,
+                    );
+                    setState(() {
+                      serverSounds = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().barcodeTones),
-              subtitle: Text(L10().soundOnBarcodeAction),
-              leading: Icon(TablerIcons.qrcode),
-              trailing: Switch(
-                value: barcodeSounds,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_SOUNDS_BARCODE,
-                    value,
-                  );
-                  setState(() {
-                    barcodeSounds = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().barcodeTones),
+                subtitle: Text(L10().soundOnBarcodeAction),
+                leading: Icon(TablerIcons.qrcode),
+                trailing: Switch(
+                  value: barcodeSounds,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_SOUNDS_BARCODE,
+                      value,
+                    );
+                    setState(() {
+                      barcodeSounds = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            Divider(height: 1),
-          ],
+              Divider(height: 1),
+            ],
+          ),
         ),
       ),
     );

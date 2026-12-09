@@ -12,6 +12,7 @@ import "package:inventree/widget/back.dart";
 import "package:inventree/widget/drawer.dart";
 import "package:inventree/widget/link_icon.dart";
 import "package:inventree/widget/search.dart";
+import "package:inventree/widget/system_ui.dart";
 
 /*
  * Simple mixin class which defines simple methods for defining widget properties
@@ -70,7 +71,7 @@ mixin BaseWidgetProperties {
    * - Button to access global search
    * - Button to access barcode scan
    */
-  BottomAppBar? buildBottomAppBar(
+  Widget? buildBottomAppBar(
     BuildContext context,
     GlobalKey<ScaffoldState> key,
   ) {
@@ -109,22 +110,24 @@ mixin BaseWidgetProperties {
       ),
     ];
 
-    return BottomAppBar(
-      shape: AutomaticNotchedShape(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+    return inventreeBottomNavigationInsets(
+      BottomAppBar(
+        shape: AutomaticNotchedShape(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(20)),
+          ),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(40)),
+          ),
         ),
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(40)),
-        ),
-      ),
-      notchMargin: 10,
-      child: IconTheme(
-        data: IconThemeData(color: Theme.of(context).colorScheme.onPrimary),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          mainAxisSize: MainAxisSize.max,
-          children: icons,
+        notchMargin: 10,
+        child: IconTheme(
+          data: IconThemeData(color: Theme.of(context).colorScheme.onPrimary),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.max,
+            children: icons,
+          ),
         ),
       ),
     );
@@ -288,16 +291,18 @@ abstract class RefreshableState<T extends StatefulWidget> extends State<T>
       drawer: getDrawer(context),
       floatingActionButton: buildSpeedDial(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.miniEndDocked,
-      body: RefreshIndicator(
-        key: refreshKey,
-        notificationPredicate: (ScrollNotification notification) {
-          return true;
-        },
+      body: inventreeScaffoldBodyInsets(
+        RefreshIndicator(
+          key: refreshKey,
+          notificationPredicate: (ScrollNotification notification) {
+            return true;
+          },
 
-        onRefresh: () async {
-          refresh(context);
-        },
-        child: body,
+          onRefresh: () async {
+            refresh(context);
+          },
+          child: body,
+        ),
       ),
       bottomNavigationBar: buildBottomAppBar(context, scaffoldKey),
     );

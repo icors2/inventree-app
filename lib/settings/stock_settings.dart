@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/preferences.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class InvenTreeStockSettingsWidget extends StatefulWidget {
   @override
@@ -39,44 +40,46 @@ class _InvenTreeStockSettingsState extends State<InvenTreeStockSettingsWidget> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(L10().stockSettings)),
-      body: Container(
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(L10().testResults),
-              subtitle: Text(L10().testResultsDetail),
-              leading: Icon(TablerIcons.test_pipe),
-              trailing: Switch(
-                value: stockShowTests,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_STOCK_SHOW_TESTS,
-                    value,
-                  );
-                  setState(() {
-                    stockShowTests = value;
-                  });
-                },
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: [
+              ListTile(
+                title: Text(L10().testResults),
+                subtitle: Text(L10().testResultsDetail),
+                leading: Icon(TablerIcons.test_pipe),
+                trailing: Switch(
+                  value: stockShowTests,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_STOCK_SHOW_TESTS,
+                      value,
+                    );
+                    setState(() {
+                      stockShowTests = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().confirmScan),
-              subtitle: Text(L10().confirmScanDetail),
-              leading: Icon(TablerIcons.qrcode),
-              trailing: Switch(
-                value: stockConfirmScan,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_STOCK_CONFIRM_SCAN,
-                    value,
-                  );
-                  setState(() {
-                    stockConfirmScan = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().confirmScan),
+                subtitle: Text(L10().confirmScanDetail),
+                leading: Icon(TablerIcons.qrcode),
+                trailing: Switch(
+                  value: stockConfirmScan,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_STOCK_CONFIRM_SCAN,
+                      value,
+                    );
+                    setState(() {
+                      stockConfirmScan = value;
+                    });
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import "package:inventree/app_colors.dart";
 import "package:inventree/widget/fields.dart";
 import "package:inventree/widget/image_upload.dart";
 import "package:inventree/widget/progress.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/refreshable_state.dart";
 
@@ -143,31 +144,33 @@ class _AttachmentWidgetState extends RefreshableState<AttachmentWidget> {
   ) async {
     OneContext().showDialog(
       builder: (BuildContext ctx) {
-        return SimpleDialog(
-          title: Text(L10().attachments),
-          children: [
-            Divider(),
-            SimpleDialogOption(
-              onPressed: () async {
-                OneContext().popDialog();
-                editAttachment(context, attachment);
-              },
-              child: ListTile(
-                title: Text(L10().edit),
-                leading: Icon(TablerIcons.edit),
+        return inventreeInsetDialog(
+          SimpleDialog(
+            title: Text(L10().attachments),
+            children: [
+              Divider(),
+              SimpleDialogOption(
+                onPressed: () async {
+                  OneContext().popDialog();
+                  editAttachment(context, attachment);
+                },
+                child: ListTile(
+                  title: Text(L10().edit),
+                  leading: Icon(TablerIcons.edit),
+                ),
               ),
-            ),
-            SimpleDialogOption(
-              onPressed: () async {
-                OneContext().popDialog();
-                deleteAttachment(context, attachment);
-              },
-              child: ListTile(
-                title: Text(L10().delete),
-                leading: Icon(TablerIcons.trash, color: COLOR_DANGER),
+              SimpleDialogOption(
+                onPressed: () async {
+                  OneContext().popDialog();
+                  deleteAttachment(context, attachment);
+                },
+                child: ListTile(
+                  title: Text(L10().delete),
+                  leading: Icon(TablerIcons.trash, color: COLOR_DANGER),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

@@ -8,6 +8,7 @@ import "package:one_context/one_context.dart";
 import "package:path_provider/path_provider.dart" as path_provider;
 
 import "package:inventree/l10.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/widget/part/image_cropper.dart";
 
 const List<String> _kImageExtensions = [
@@ -44,25 +45,27 @@ Future<File?> preProcessImage(File imageFile) async {
   final _ImageProcessChoice? choice = await OneContext()
       .showDialog<_ImageProcessChoice>(
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text(L10().cropImage),
-          content: Text(L10().cropImagePrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(L10().cancel),
-            ),
-            TextButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(_ImageProcessChoice.crop),
-              child: Text(L10().crop),
-            ),
-            ElevatedButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(_ImageProcessChoice.useOriginal),
-              child: Text(L10().useOriginal),
-            ),
-          ],
+        builder: (context) => inventreeInsetDialog(
+          AlertDialog(
+            title: Text(L10().cropImage),
+            content: Text(L10().cropImagePrompt),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(L10().cancel),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(_ImageProcessChoice.crop),
+                child: Text(L10().crop),
+              ),
+              ElevatedButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(_ImageProcessChoice.useOriginal),
+                child: Text(L10().useOriginal),
+              ),
+            ],
+          ),
         ),
       );
 
@@ -79,20 +82,22 @@ Future<File?> preProcessImage(File imageFile) async {
 
   final Uint8List? croppedBytes = await OneContext().showDialog<Uint8List>(
     barrierDismissible: false,
-    builder: (context) => Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              L10().cropImage,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Expanded(child: ImageCropperWidget(imageBytes: imageBytes)),
-          ],
+    builder: (context) => inventreeInsetDialog(
+      Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                L10().cropImage,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Expanded(child: ImageCropperWidget(imageBytes: imageBytes)),
+            ],
+          ),
         ),
       ),
     ),

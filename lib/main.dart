@@ -23,10 +23,14 @@ import "package:inventree/l10n/supported_locales.dart";
 import "package:inventree/l10n/collected/app_localizations.dart";
 import "package:inventree/settings/release.dart";
 import "package:inventree/user_profile.dart";
+import "package:inventree/inventree/app_route_observer.dart";
 import "package:inventree/widget/home.dart";
+import "package:inventree/widget/system_ui.dart";
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  configurePlatformSystemUi();
 
   AdaptiveThemeMode? savedThemeMode = await AdaptiveTheme.getThemeMode();
 
@@ -227,6 +231,7 @@ class InvenTreeAppState extends State<StatefulWidget> {
         debugShowCheckedModeBanner: false,
         builder: OneContext().builder,
         navigatorKey: OneContext().key,
+        navigatorObservers: [inventreeRouteObserver],
         onGenerateTitle: (BuildContext context) => "InvenTree",
         home: InvenTreeHomePage(),
         localizationsDelegates: [

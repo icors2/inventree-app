@@ -3,6 +3,7 @@ import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 
 import "package:inventree/l10.dart";
 import "package:inventree/preferences.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class InvenTreeSalesOrderSettingsWidget extends StatefulWidget {
   @override
@@ -40,41 +41,43 @@ class _InvenTreeSalesOrderSettingsState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(L10().salesOrderSettings)),
-      body: Container(
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(L10().salesOrderEnable),
-              subtitle: Text(L10().salesOrderEnableDetail),
-              leading: Icon(TablerIcons.shopping_cart),
-              trailing: Switch(
-                value: soEnable,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_SO_ENABLE, value);
-                  setState(() {
-                    soEnable = value;
-                  });
-                },
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: [
+              ListTile(
+                title: Text(L10().salesOrderEnable),
+                subtitle: Text(L10().salesOrderEnableDetail),
+                leading: Icon(TablerIcons.shopping_cart),
+                trailing: Switch(
+                  value: soEnable,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(INV_SO_ENABLE, value);
+                    setState(() {
+                      soEnable = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().salesOrderShowCamera),
-              subtitle: Text(L10().salesOrderShowCameraDetail),
-              leading: Icon(TablerIcons.camera),
-              trailing: Switch(
-                value: soShowCamera,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_SO_SHOW_CAMERA,
-                    value,
-                  );
-                  setState(() {
-                    soShowCamera = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().salesOrderShowCamera),
+                subtitle: Text(L10().salesOrderShowCameraDetail),
+                leading: Icon(TablerIcons.camera),
+                trailing: Switch(
+                  value: soShowCamera,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_SO_SHOW_CAMERA,
+                      value,
+                    );
+                    setState(() {
+                      soShowCamera = value;
+                    });
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

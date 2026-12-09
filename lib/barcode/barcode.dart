@@ -36,6 +36,7 @@ import "package:inventree/widget/part/part_detail.dart";
 import "package:inventree/widget/order/purchase_order_detail.dart";
 import "package:inventree/widget/refreshable_state.dart";
 import "package:inventree/widget/snacks.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/widget/stock/stock_detail.dart";
 import "package:inventree/widget/company/company_detail.dart";
 import "package:inventree/widget/company/supplier_part_detail.dart";
@@ -55,14 +56,16 @@ Future<void> barcodeFailure(String msg, dynamic extra) async {
     onAction: () {
       if (hasContext()) {
         OneContext().showDialog(
-          builder: (BuildContext context) => SimpleDialog(
-            title: Text(L10().barcodeError),
-            children: <Widget>[
-              ListTile(
-                title: Text(L10().responseData),
-                subtitle: Text(extra.toString()),
-              ),
-            ],
+          builder: (BuildContext context) => inventreeInsetDialog(
+            SimpleDialog(
+              title: Text(L10().barcodeError),
+              children: <Widget>[
+                ListTile(
+                  title: Text(L10().responseData),
+                  subtitle: Text(extra.toString()),
+                ),
+              ],
+            ),
           ),
         );
       }
@@ -153,7 +156,11 @@ Future<Object?> scanBarcode(
   }
 
   return Navigator.of(context).push(
-    PageRouteBuilder(pageBuilder: (context, _, _) => controller, opaque: false),
+    PageRouteBuilder(
+      settings: const RouteSettings(arguments: inventreeFullBleedRouteMarker),
+      pageBuilder: (context, _, _) => controller,
+      opaque: false,
+    ),
   );
 }
 
@@ -427,14 +434,16 @@ class BarcodeScanHandler extends BarcodeHandler {
       onAction: () {
         if (hasContext()) {
           OneContext().showDialog(
-            builder: (BuildContext context) => SimpleDialog(
-              title: Text(L10().unknownResponse),
-              children: <Widget>[
-                ListTile(
-                  title: Text(L10().responseData),
-                  subtitle: Text(data.toString()),
-                ),
-              ],
+            builder: (BuildContext context) => inventreeInsetDialog(
+              SimpleDialog(
+                title: Text(L10().unknownResponse),
+                children: <Widget>[
+                  ListTile(
+                    title: Text(L10().responseData),
+                    subtitle: Text(data.toString()),
+                  ),
+                ],
+              ),
             ),
           );
         }

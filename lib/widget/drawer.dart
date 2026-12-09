@@ -21,6 +21,7 @@ import "package:inventree/widget/part/category_display.dart";
 import "package:inventree/widget/notifications.dart";
 import "package:inventree/widget/order/purchase_order_list.dart";
 import "package:inventree/widget/stock/location_display.dart";
+import "package:inventree/widget/system_ui.dart";
 
 /*
  * Custom "drawer" widget for the InvenTree app.
@@ -331,11 +332,13 @@ class _InvenTreeDrawerState extends State<InvenTreeDrawer> {
           showDialog(
             context: context,
             builder: (BuildContext dialogContext) {
-              return ThemeSelectionDialog(
-                onThemeSelected: () {
-                  Navigator.of(dialogContext).pop();
-                  _closeDrawer();
-                },
+              return inventreeInsetDialog(
+                ThemeSelectionDialog(
+                  onThemeSelected: () {
+                    Navigator.of(dialogContext).pop();
+                    _closeDrawer();
+                  },
+                ),
               );
             },
           );
