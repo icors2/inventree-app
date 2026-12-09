@@ -7,6 +7,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 import "package:inventree/widget/link_icon.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 
 import "package:inventree/l10.dart";
@@ -292,8 +293,13 @@ class InvenTreeAboutWidget extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(L10().appAbout)),
-      body: ListView(
-        children: ListTile.divideTiles(context: context, tiles: tiles).toList(),
+      body: inventreeScaffoldBodyInsets(
+        ListView(
+          children: ListTile.divideTiles(
+            context: context,
+            tiles: tiles,
+          ).toList(),
+        ),
       ),
     );
   }

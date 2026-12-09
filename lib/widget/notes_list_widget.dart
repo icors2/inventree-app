@@ -4,6 +4,7 @@ import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 import "package:flutter_widget_from_html/flutter_widget_from_html.dart";
 
 import "package:inventree/api.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/app_colors.dart";
 import "package:inventree/inventree/model.dart";
 import "package:inventree/inventree/notes.dart";
@@ -133,12 +134,14 @@ class NoteViewWidget extends StatelessWidget {
       appBar: AppBar(
         title: Text(note.title.isNotEmpty ? note.title : L10().notes),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(12),
-        child: HtmlWidget(
-          note.content,
-          baseUrl: Uri.tryParse(InvenTreeAPI().baseUrl),
-          factoryBuilder: () => _NoteWidgetFactory(),
+      body: inventreeScaffoldBodyInsets(
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(12),
+          child: HtmlWidget(
+            note.content,
+            baseUrl: Uri.tryParse(InvenTreeAPI().baseUrl),
+            factoryBuilder: () => _NoteWidgetFactory(),
+          ),
         ),
       ),
     );

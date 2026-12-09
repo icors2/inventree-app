@@ -9,6 +9,7 @@ import "package:inventree/l10.dart";
 import "package:inventree/settings/login.dart";
 import "package:inventree/user_profile.dart";
 import "package:inventree/widget/progress.dart";
+import "package:inventree/widget/system_ui.dart";
 
 /*
  * Second login step - enter a TOTP (or recovery) code
@@ -115,89 +116,91 @@ class _InvenTreeMfaState extends State<InvenTreeMfaWidget> {
           ),
         ],
       ),
-      body: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ListTile(
-                title: Text(L10().mfaTitle),
-                subtitle: Text(
-                  _useRecoveryCode
-                      ? L10().mfaEnterRecoveryCode
-                      : L10().mfaEnterCode,
+      body: inventreeScaffoldBodyInsets(
+        Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.max,
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                  title: Text(L10().mfaTitle),
+                  subtitle: Text(
+                    _useRecoveryCode
+                        ? L10().mfaEnterRecoveryCode
+                        : L10().mfaEnterCode,
+                  ),
+                  leading: Icon(TablerIcons.shield_lock),
                 ),
-                leading: Icon(TablerIcons.shield_lock),
-              ),
-              ListTile(
-                title: Text(L10().server),
-                subtitle: Text(widget.profile.server),
-                leading: Icon(TablerIcons.server),
-              ),
-              Divider(),
-              TextFormField(
-                // Rebuild the field when switching code type
-                key: ValueKey(_useRecoveryCode),
-                decoration: InputDecoration(
-                  labelText: _useRecoveryCode
-                      ? L10().mfaRecoveryCode
-                      : L10().mfaCode,
-                  labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                ListTile(
+                  title: Text(L10().server),
+                  subtitle: Text(widget.profile.server),
+                  leading: Icon(TablerIcons.server),
                 ),
-                initialValue: "",
-                autofocus: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                autofillHints: _useRecoveryCode
-                    ? null
-                    : [AutofillHints.oneTimeCode],
-                keyboardType: _useRecoveryCode
-                    ? TextInputType.visiblePassword
-                    : TextInputType.number,
-                inputFormatters: _useRecoveryCode
-                    ? null
-                    : [FilteringTextInputFormatter.digitsOnly],
-                onSaved: (value) {
-                  code = value?.trim() ?? "";
-                },
-                onFieldSubmitted: (value) {
-                  _submit(context);
-                },
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return L10().mfaCodeEmpty;
-                  }
+                Divider(),
+                TextFormField(
+                  // Rebuild the field when switching code type
+                  key: ValueKey(_useRecoveryCode),
+                  decoration: InputDecoration(
+                    labelText: _useRecoveryCode
+                        ? L10().mfaRecoveryCode
+                        : L10().mfaCode,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  initialValue: "",
+                  autofocus: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: _useRecoveryCode
+                      ? null
+                      : [AutofillHints.oneTimeCode],
+                  keyboardType: _useRecoveryCode
+                      ? TextInputType.visiblePassword
+                      : TextInputType.number,
+                  inputFormatters: _useRecoveryCode
+                      ? null
+                      : [FilteringTextInputFormatter.digitsOnly],
+                  onSaved: (value) {
+                    code = value?.trim() ?? "";
+                  },
+                  onFieldSubmitted: (value) {
+                    _submit(context);
+                  },
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return L10().mfaCodeEmpty;
+                    }
 
-                  return null;
-                },
-              ),
-              if (_supportsTotp && widget.flow.supportsRecoveryCodes)
-                SwitchListTile(
-                  title: Text(L10().mfaUseRecoveryCode),
-                  value: _useRecoveryCode,
+                    return null;
+                  },
+                ),
+                if (_supportsTotp && widget.flow.supportsRecoveryCodes)
+                  SwitchListTile(
+                    title: Text(L10().mfaUseRecoveryCode),
+                    value: _useRecoveryCode,
+                    onChanged: (value) {
+                      setState(() {
+                        _useRecoveryCode = value;
+                      });
+                    },
+                  ),
+                CheckboxListTile(
+                  title: Text(L10().mfaTrustDevice),
+                  subtitle: Text(L10().mfaTrustDeviceDetail),
+                  value: _trustDevice,
                   onChanged: (value) {
                     setState(() {
-                      _useRecoveryCode = value;
+                      _trustDevice = value ?? false;
                     });
                   },
                 ),
-              CheckboxListTile(
-                title: Text(L10().mfaTrustDevice),
-                subtitle: Text(L10().mfaTrustDeviceDetail),
-                value: _trustDevice,
-                onChanged: (value) {
-                  setState(() {
-                    _trustDevice = value ?? false;
-                  });
-                },
-              ),
-              ...after,
-            ],
+                ...after,
+              ],
+            ),
+            padding: EdgeInsets.all(16),
           ),
-          padding: EdgeInsets.all(16),
         ),
       ),
     );

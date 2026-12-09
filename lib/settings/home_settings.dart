@@ -3,6 +3,7 @@ import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 
 import "package:inventree/l10.dart";
 import "package:inventree/preferences.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class HomeScreenSettingsWidget extends StatefulWidget {
   @override
@@ -76,108 +77,115 @@ class _HomeScreenSettingsState extends State<HomeScreenSettingsWidget> {
     return Scaffold(
       key: _settingsKey,
       appBar: AppBar(title: Text(L10().homeScreen)),
-      body: Container(
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(L10().homeShowSubscribed),
-              subtitle: Text(L10().homeShowSubscribedDescription),
-              leading: Icon(TablerIcons.bell),
-              trailing: Switch(
-                value: homeShowSubscribed,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_HOME_SHOW_SUBSCRIBED,
-                    value,
-                  );
-                  setState(() {
-                    homeShowSubscribed = value;
-                  });
-                },
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: [
+              ListTile(
+                title: Text(L10().homeShowSubscribed),
+                subtitle: Text(L10().homeShowSubscribedDescription),
+                leading: Icon(TablerIcons.bell),
+                trailing: Switch(
+                  value: homeShowSubscribed,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_SUBSCRIBED,
+                      value,
+                    );
+                    setState(() {
+                      homeShowSubscribed = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().homeShowPo),
-              subtitle: Text(L10().homeShowPoDescription),
-              leading: Icon(TablerIcons.shopping_cart),
-              trailing: Switch(
-                value: homeShowPo,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_HOME_SHOW_PO, value);
-                  setState(() {
-                    homeShowPo = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().homeShowPo),
+                subtitle: Text(L10().homeShowPoDescription),
+                leading: Icon(TablerIcons.shopping_cart),
+                trailing: Switch(
+                  value: homeShowPo,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_PO,
+                      value,
+                    );
+                    setState(() {
+                      homeShowPo = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().homeShowSo),
-              subtitle: Text(L10().homeShowSoDescription),
-              leading: Icon(TablerIcons.truck),
-              trailing: Switch(
-                value: homeShowSo,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(INV_HOME_SHOW_SO, value);
-                  setState(() {
-                    homeShowSo = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().homeShowSo),
+                subtitle: Text(L10().homeShowSoDescription),
+                leading: Icon(TablerIcons.truck),
+                trailing: Switch(
+                  value: homeShowSo,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_SO,
+                      value,
+                    );
+                    setState(() {
+                      homeShowSo = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().homeShowShipments),
-              subtitle: Text(L10().homeShowShipmentsDescription),
-              leading: Icon(TablerIcons.cube_send),
-              trailing: Switch(
-                value: homeShowShipments,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_HOME_SHOW_SHIPMENTS,
-                    value,
-                  );
-                  setState(() {
-                    homeShowShipments = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().homeShowShipments),
+                subtitle: Text(L10().homeShowShipmentsDescription),
+                leading: Icon(TablerIcons.cube_send),
+                trailing: Switch(
+                  value: homeShowShipments,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_SHIPMENTS,
+                      value,
+                    );
+                    setState(() {
+                      homeShowShipments = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().homeShowSuppliers),
-              subtitle: Text(L10().homeShowSuppliersDescription),
-              leading: Icon(TablerIcons.building),
-              trailing: Switch(
-                value: homeShowSuppliers,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_HOME_SHOW_SUPPLIERS,
-                    value,
-                  );
-                  setState(() {
-                    homeShowSuppliers = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().homeShowSuppliers),
+                subtitle: Text(L10().homeShowSuppliersDescription),
+                leading: Icon(TablerIcons.building),
+                trailing: Switch(
+                  value: homeShowSuppliers,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_SUPPLIERS,
+                      value,
+                    );
+                    setState(() {
+                      homeShowSuppliers = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().homeShowTransfer),
-              subtitle: Text(L10().homeShowTransferDescription),
-              leading: Icon(TablerIcons.transfer),
-              trailing: Switch(
-                value: homeShowTransfer,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_HOME_SHOW_TRANSFER,
-                    value,
-                  );
-                  setState(() {
-                    homeShowTransfer = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().homeShowTransfer),
+                subtitle: Text(L10().homeShowTransferDescription),
+                leading: Icon(TablerIcons.transfer),
+                trailing: Switch(
+                  value: homeShowTransfer,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_TRANSFER,
+                      value,
+                    );
+                    setState(() {
+                      homeShowTransfer = value;
+                    });
+                  },
+                ),
               ),
-            ),
-            // TODO: When these features are improved, add them back in!
-            // Currently, the company display does not provide any value
-            /*
+              // TODO: When these features are improved, add them back in!
+              // Currently, the company display does not provide any value
+              /*
                   ListTile(
                     title: Text(L10().homeShowManufacturers),
                     subtitle: Text(L10().homeShowManufacturersDescription),
@@ -193,24 +201,25 @@ class _HomeScreenSettingsState extends State<HomeScreenSettingsWidget> {
                     ),
                   ),
                   */
-            ListTile(
-              title: Text(L10().homeShowCustomers),
-              subtitle: Text(L10().homeShowCustomersDescription),
-              leading: Icon(TablerIcons.user),
-              trailing: Switch(
-                value: homeShowCustomers,
-                onChanged: (bool value) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_HOME_SHOW_CUSTOMERS,
-                    value,
-                  );
-                  setState(() {
-                    homeShowCustomers = value;
-                  });
-                },
+              ListTile(
+                title: Text(L10().homeShowCustomers),
+                subtitle: Text(L10().homeShowCustomersDescription),
+                leading: Icon(TablerIcons.user),
+                trailing: Switch(
+                  value: homeShowCustomers,
+                  onChanged: (bool value) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_HOME_SHOW_CUSTOMERS,
+                      value,
+                    );
+                    setState(() {
+                      homeShowCustomers = value;
+                    });
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

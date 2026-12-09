@@ -22,6 +22,7 @@ import "package:inventree/inventree/sentry.dart";
 import "package:inventree/widget/dialogs.dart";
 import "package:inventree/widget/fields.dart";
 import "package:inventree/widget/progress.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/widget/snacks.dart";
 
 /*
@@ -1818,7 +1819,7 @@ class APIFormWidgetState extends State<APIFormWidget> {
           ),
         ],
       ),
-      body: buildForm(context),
+      body: inventreeScaffoldBodyInsets(buildForm(context)),
     );
   }
 }

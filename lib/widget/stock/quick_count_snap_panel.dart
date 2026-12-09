@@ -69,7 +69,9 @@ class _QuickCountSnapPanelState extends State<QuickCountSnapPanel>
     super.didChangeDependencies();
 
     final ModalRoute<void>? route = ModalRoute.of(context);
-    if (route is PageRoute<void>) {
+    // Subscribe to the enclosing page route (e.g. Quick Count). Pushed barcode
+    // routes (MaterialPageRoute / PageRouteBuilder) trigger didPushNext/didPopNext.
+    if (route is PageRoute) {
       if (_routeSubscribed) {
         inventreeRouteObserver.unsubscribe(this);
       }

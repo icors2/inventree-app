@@ -20,6 +20,8 @@ import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/stock/location_list.dart";
 import "package:inventree/widget/stock/quick_count_placard_scanner.dart";
 import "package:inventree/widget/stock/quick_count_snap_panel.dart";
+import "package:inventree/widget/system_ui.dart"
+    show inventreeFullBleedRouteMarker, inventreeScaffoldBodyInsets;
 
 enum QuickCountAdjustMode { add, subtract }
 
@@ -451,6 +453,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   Future<void> _liveBarcodeFallback() async {
     final QuickCountScanResult? scan = await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(arguments: inventreeFullBleedRouteMarker),
         builder: (context) => const QuickCountCameraScannerPage(),
       ),
     );
@@ -958,10 +961,12 @@ class QuickCountLocationPickerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(L10().quickCountPickLocation)),
-      body: PaginatedStockLocationList(
-        {},
-        title: L10().quickCountPickLocation,
-        onPick: (_) {},
+      body: inventreeScaffoldBodyInsets(
+        PaginatedStockLocationList(
+          {},
+          title: L10().quickCountPickLocation,
+          onPick: (_) {},
+        ),
       ),
     );
   }

@@ -12,6 +12,7 @@ import "package:inventree/l10.dart";
 
 import "package:inventree/preferences.dart";
 import "package:inventree/widget/snacks.dart";
+import "package:inventree/widget/system_ui.dart";
 
 /*
  * Launch a dialog allowing the user to select from a list of options
@@ -43,17 +44,19 @@ Future<void> choiceDialog(
 
   OneContext().showDialog(
     builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(child: Column(children: choices)),
-        actions: [
-          TextButton(
-            child: Text(L10().cancel),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),
-        ],
+      return inventreeInsetDialog(
+        AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(child: Column(children: choices)),
+          actions: [
+            TextButton(
+              child: Text(L10().cancel),
+              onPressed: () {
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
       );
     },
   );
@@ -81,37 +84,39 @@ Future<void> confirmationDialog(
 
   OneContext().showDialog(
     builder: (BuildContext context) {
-      return AlertDialog(
-        iconColor: color,
-        title: ListTile(
-          title: Text(title, style: TextStyle(color: color)),
-          leading: Icon(icon, color: color),
+      return inventreeInsetDialog(
+        AlertDialog(
+          iconColor: color,
+          title: ListTile(
+            title: Text(title, style: TextStyle(color: color)),
+            leading: Icon(icon, color: color),
+          ),
+          content: text.isNotEmpty ? Text(text) : null,
+          actions: [
+            TextButton(
+              child: Text(_reject),
+              onPressed: () {
+                // Close this dialog
+                Navigator.pop(context);
+
+                if (onReject != null) {
+                  onReject();
+                }
+              },
+            ),
+            TextButton(
+              child: Text(_accept),
+              onPressed: () {
+                // Close this dialog
+                Navigator.pop(context);
+
+                if (onAccept != null) {
+                  onAccept();
+                }
+              },
+            ),
+          ],
         ),
-        content: text.isNotEmpty ? Text(text) : null,
-        actions: [
-          TextButton(
-            child: Text(_reject),
-            onPressed: () {
-              // Close this dialog
-              Navigator.pop(context);
-
-              if (onReject != null) {
-                onReject();
-              }
-            },
-          ),
-          TextButton(
-            child: Text(_accept),
-            onPressed: () {
-              // Close this dialog
-              Navigator.pop(context);
-
-              if (onAccept != null) {
-                onAccept();
-              }
-            },
-          ),
-        ],
       );
     },
   );
@@ -271,19 +276,21 @@ Future<void> showErrorDialog(
 
   OneContext()
       .showDialog(
-        builder: (context) => AlertDialog(
-          icon: Icon(icon, color: dialogColor),
-          iconColor: dialogColor,
-          title: Text(title),
-          content: buildErrorContent(description, response),
-          actions: [
-            TextButton(
-              child: Text(L10().ok),
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-          ],
+        builder: (context) => inventreeInsetDialog(
+          AlertDialog(
+            icon: Icon(icon, color: dialogColor),
+            iconColor: dialogColor,
+            title: Text(title),
+            content: buildErrorContent(description, response),
+            actions: [
+              TextButton(
+                child: Text(L10().ok),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ],
+          ),
         ),
       )
       .then((value) {
@@ -352,25 +359,27 @@ Future<void> showResponseDataDialog(String title, APIResponse response) async {
   final String data = formatResponseData(response.data);
 
   OneContext().showDialog(
-    builder: (context) => AlertDialog(
-      icon: Icon(TablerIcons.info_circle, color: COLOR_DANGER),
-      title: Text(title),
-      content: buildResponseDataContent(response),
-      actions: [
-        TextButton(
-          child: Text(L10().copyToClipboard),
-          onPressed: () {
-            Clipboard.setData(ClipboardData(text: data));
-            showSnackIcon(L10().copiedToClipboard, success: true);
-          },
-        ),
-        TextButton(
-          child: Text(L10().ok),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-      ],
+    builder: (context) => inventreeInsetDialog(
+      AlertDialog(
+        icon: Icon(TablerIcons.info_circle, color: COLOR_DANGER),
+        title: Text(title),
+        content: buildResponseDataContent(response),
+        actions: [
+          TextButton(
+            child: Text(L10().copyToClipboard),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: data));
+              showSnackIcon(L10().copiedToClipboard, success: true);
+            },
+          ),
+          TextButton(
+            child: Text(L10().ok),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
     ),
   );
 }

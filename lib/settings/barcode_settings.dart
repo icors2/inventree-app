@@ -8,6 +8,7 @@ import "package:inventree/l10.dart";
 import "package:inventree/preferences.dart";
 
 import "package:inventree/widget/dialogs.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class InvenTreeBarcodeSettingsWidget extends StatefulWidget {
   @override
@@ -65,49 +66,53 @@ class _InvenTreeBarcodeSettingsState
     return showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: Text(L10().barcodeScanDelay),
-          content: TextField(
-            onChanged: (value) {},
-            controller: _barcodeScanDelayController,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(hintText: L10().barcodeScanDelayDetail),
+        return inventreeInsetDialog(
+          AlertDialog(
+            title: Text(L10().barcodeScanDelay),
+            content: TextField(
+              onChanged: (value) {},
+              controller: _barcodeScanDelayController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: L10().barcodeScanDelayDetail,
+              ),
+            ),
+            actions: <Widget>[
+              MaterialButton(
+                color: COLOR_DANGER,
+                textColor: Colors.white,
+                child: Text(L10().cancel),
+                onPressed: () {
+                  setState(() {
+                    Navigator.pop(context);
+                  });
+                },
+              ),
+              MaterialButton(
+                color: COLOR_SUCCESS,
+                textColor: Colors.white,
+                child: Text(L10().ok),
+                onPressed: () async {
+                  int delay =
+                      int.tryParse(_barcodeScanDelayController.text) ??
+                      barcodeScanDelay;
+
+                  // Apply limits
+                  if (delay < 100) delay = 100;
+                  if (delay > 2500) delay = 2500;
+
+                  InvenTreeSettingsManager().setValue(
+                    INV_BARCODE_SCAN_DELAY,
+                    delay,
+                  );
+                  setState(() {
+                    barcodeScanDelay = delay;
+                    Navigator.pop(context);
+                  });
+                },
+              ),
+            ],
           ),
-          actions: <Widget>[
-            MaterialButton(
-              color: COLOR_DANGER,
-              textColor: Colors.white,
-              child: Text(L10().cancel),
-              onPressed: () {
-                setState(() {
-                  Navigator.pop(context);
-                });
-              },
-            ),
-            MaterialButton(
-              color: COLOR_SUCCESS,
-              textColor: Colors.white,
-              child: Text(L10().ok),
-              onPressed: () async {
-                int delay =
-                    int.tryParse(_barcodeScanDelayController.text) ??
-                    barcodeScanDelay;
-
-                // Apply limits
-                if (delay < 100) delay = 100;
-                if (delay > 2500) delay = 2500;
-
-                InvenTreeSettingsManager().setValue(
-                  INV_BARCODE_SCAN_DELAY,
-                  delay,
-                );
-                setState(() {
-                  barcodeScanDelay = delay;
-                  Navigator.pop(context);
-                });
-              },
-            ),
-          ],
         );
       },
     );
@@ -130,94 +135,96 @@ class _InvenTreeBarcodeSettingsState
 
     return Scaffold(
       appBar: AppBar(title: Text(L10().barcodeSettings)),
-      body: Container(
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(L10().barcodeScanController),
-              subtitle: Text(L10().barcodeScanControllerDetail),
-              leading: Icon(Icons.qr_code_scanner),
-              trailing: barcodeInputIcon,
-              onTap: () async {
-                choiceDialog(
-                  L10().barcodeScanController,
-                  [
-                    ListTile(
-                      title: Text(L10().cameraInternal),
-                      subtitle: Text(L10().cameraInternalDetail),
-                      leading: Icon(TablerIcons.camera),
-                    ),
-                    ListTile(
-                      title: Text(L10().scannerExternal),
-                      subtitle: Text(L10().scannerExternalDetail),
-                      leading: Icon(Icons.barcode_reader),
-                    ),
-                    if (Platform.isAndroid)
+      body: inventreeScaffoldBodyInsets(
+        Container(
+          child: ListView(
+            children: [
+              ListTile(
+                title: Text(L10().barcodeScanController),
+                subtitle: Text(L10().barcodeScanControllerDetail),
+                leading: Icon(Icons.qr_code_scanner),
+                trailing: barcodeInputIcon,
+                onTap: () async {
+                  choiceDialog(
+                    L10().barcodeScanController,
+                    [
                       ListTile(
-                        title: Text(L10().scannerIntent),
-                        subtitle: Text(L10().scannerIntentDetail),
-                        leading: Icon(TablerIcons.arrow_badge_right),
+                        title: Text(L10().cameraInternal),
+                        subtitle: Text(L10().cameraInternalDetail),
+                        leading: Icon(TablerIcons.camera),
                       ),
-                  ],
-                  onSelected: (idx) async {
-                    barcodeScanType = idx as int;
-                    InvenTreeSettingsManager().setValue(
-                      INV_BARCODE_SCAN_TYPE,
-                      barcodeScanType,
-                    );
-                    if (mounted) {
-                      setState(() {});
-                    }
+                      ListTile(
+                        title: Text(L10().scannerExternal),
+                        subtitle: Text(L10().scannerExternalDetail),
+                        leading: Icon(Icons.barcode_reader),
+                      ),
+                      if (Platform.isAndroid)
+                        ListTile(
+                          title: Text(L10().scannerIntent),
+                          subtitle: Text(L10().scannerIntentDetail),
+                          leading: Icon(TablerIcons.arrow_badge_right),
+                        ),
+                    ],
+                    onSelected: (idx) async {
+                      barcodeScanType = idx as int;
+                      InvenTreeSettingsManager().setValue(
+                        INV_BARCODE_SCAN_TYPE,
+                        barcodeScanType,
+                      );
+                      if (mounted) {
+                        setState(() {});
+                      }
+                    },
+                  );
+                },
+              ),
+              ListTile(
+                title: Text(L10().barcodeScanDelay),
+                subtitle: Text(L10().barcodeScanDelayDetail),
+                leading: Icon(TablerIcons.hourglass),
+                trailing: GestureDetector(
+                  child: Text("${barcodeScanDelay} ms"),
+                  onTap: () {
+                    _editBarcodeScanDelay(context);
                   },
-                );
-              },
-            ),
-            ListTile(
-              title: Text(L10().barcodeScanDelay),
-              subtitle: Text(L10().barcodeScanDelayDetail),
-              leading: Icon(TablerIcons.hourglass),
-              trailing: GestureDetector(
-                child: Text("${barcodeScanDelay} ms"),
-                onTap: () {
-                  _editBarcodeScanDelay(context);
-                },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().barcodeScanSingle),
-              subtitle: Text(L10().barcodeScanSingleDetail),
-              leading: Icon(Icons.barcode_reader),
-              trailing: Switch(
-                value: barcodeScanSingle,
-                onChanged: (bool v) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_BARCODE_SCAN_SINGLE,
-                    v,
-                  );
-                  setState(() {
-                    barcodeScanSingle = v;
-                  });
-                },
+              ListTile(
+                title: Text(L10().barcodeScanSingle),
+                subtitle: Text(L10().barcodeScanSingleDetail),
+                leading: Icon(Icons.barcode_reader),
+                trailing: Switch(
+                  value: barcodeScanSingle,
+                  onChanged: (bool v) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_BARCODE_SCAN_SINGLE,
+                      v,
+                    );
+                    setState(() {
+                      barcodeScanSingle = v;
+                    });
+                  },
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(L10().scanModeLinear),
-              subtitle: Text(L10().scanModeLinearDetail),
-              leading: Icon(TablerIcons.barcode),
-              trailing: Switch(
-                value: barcodeScanLinear,
-                onChanged: (bool v) {
-                  InvenTreeSettingsManager().setValue(
-                    INV_BARCODE_SCAN_LINEAR,
-                    v,
-                  );
-                  setState(() {
-                    barcodeScanLinear = v;
-                  });
-                },
+              ListTile(
+                title: Text(L10().scanModeLinear),
+                subtitle: Text(L10().scanModeLinearDetail),
+                leading: Icon(TablerIcons.barcode),
+                trailing: Switch(
+                  value: barcodeScanLinear,
+                  onChanged: (bool v) {
+                    InvenTreeSettingsManager().setValue(
+                      INV_BARCODE_SCAN_LINEAR,
+                      v,
+                    );
+                    setState(() {
+                      barcodeScanLinear = v;
+                    });
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

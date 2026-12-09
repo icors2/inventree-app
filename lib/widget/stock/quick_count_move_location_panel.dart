@@ -13,6 +13,7 @@ import "package:inventree/inventree/stock.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/stock/location_list.dart";
+import "package:inventree/widget/system_ui.dart";
 import "package:inventree/widget/stock/quick_count_snap_panel.dart";
 
 enum _MoveStep { source, destination, confirm, success }
@@ -227,10 +228,12 @@ class _QuickCountMoveLocationPanelState
           MaterialPageRoute(
             builder: (context) => Scaffold(
               appBar: AppBar(title: Text(L10().quickCountPickLocation)),
-              body: PaginatedStockLocationList(
-                {},
-                title: L10().quickCountPickLocation,
-                onPick: (_) {},
+              body: inventreeScaffoldBodyInsets(
+                PaginatedStockLocationList(
+                  {},
+                  title: L10().quickCountPickLocation,
+                  onPick: (_) {},
+                ),
               ),
             ),
           ),

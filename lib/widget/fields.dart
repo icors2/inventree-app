@@ -8,6 +8,7 @@ import "package:image_picker/image_picker.dart";
 import "package:one_context/one_context.dart";
 
 import "package:inventree/l10.dart";
+import "package:inventree/widget/system_ui.dart";
 
 class FilePickerDialog {
   static Future<File?> pickImageFromCamera() async {
@@ -121,7 +122,9 @@ class FilePickerDialog {
 
     OneContext().showDialog(
       builder: (context) {
-        return SimpleDialog(title: Text(title), children: actions);
+        return inventreeInsetDialog(
+          SimpleDialog(title: Text(title), children: actions),
+        );
       },
     );
   }

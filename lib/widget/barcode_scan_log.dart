@@ -5,6 +5,7 @@ import "package:intl/intl.dart";
 import "package:inventree/app_colors.dart";
 import "package:inventree/barcode/scan_log.dart";
 import "package:inventree/l10.dart";
+import "package:inventree/widget/system_ui.dart";
 
 const TextStyle _monospace = TextStyle(fontFamily: "monospace", fontSize: 12);
 
@@ -25,27 +26,29 @@ class BarcodeScanLogWidget extends StatelessWidget {
   Future<void> _confirmClear(BuildContext context, BarcodeScanLog log) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: ListTile(
-          leading: Icon(TablerIcons.trash, color: COLOR_DANGER),
-          title: Text(
-            L10().barcodeScanLogClear,
-            style: TextStyle(color: COLOR_DANGER),
+      builder: (BuildContext context) => inventreeInsetDialog(
+        AlertDialog(
+          title: ListTile(
+            leading: Icon(TablerIcons.trash, color: COLOR_DANGER),
+            title: Text(
+              L10().barcodeScanLogClear,
+              style: TextStyle(color: COLOR_DANGER),
+            ),
           ),
+          content: Text(L10().barcodeScanLogClearDetail),
+          actions: [
+            TextButton(
+              key: const Key("barcodeScanLogClearCancel"),
+              child: Text(L10().cancel),
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            TextButton(
+              key: const Key("barcodeScanLogClearConfirm"),
+              child: Text(L10().delete),
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
         ),
-        content: Text(L10().barcodeScanLogClearDetail),
-        actions: [
-          TextButton(
-            key: const Key("barcodeScanLogClearCancel"),
-            child: Text(L10().cancel),
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          TextButton(
-            key: const Key("barcodeScanLogClearConfirm"),
-            child: Text(L10().delete),
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
       ),
     );
 
@@ -76,40 +79,42 @@ class BarcodeScanLogWidget extends StatelessWidget {
                 ),
             ],
           ),
-          body: entries.isEmpty
-              ? Center(child: Text(L10().barcodeScanLogEmpty))
-              : ListView.separated(
-                  itemCount: entries.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final BarcodeScanLogEntry entry = entries[index];
+          body: inventreeScaffoldBodyInsets(
+            entries.isEmpty
+                ? Center(child: Text(L10().barcodeScanLogEmpty))
+                : ListView.separated(
+                    itemCount: entries.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final BarcodeScanLogEntry entry = entries[index];
 
-                    return ListTile(
-                      leading: _statusIcon(entry),
-                      title: Text(
-                        entry.displayBarcode,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _monospace,
-                      ),
-                      subtitle: Text(
-                        [
-                          if (entry.context.isNotEmpty) entry.context,
-                          _formatTimestamp(entry.timestamp),
-                        ].join("\n"),
-                      ),
-                      trailing: const Icon(TablerIcons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                BarcodeScanLogDetailWidget(entry: entry),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
+                      return ListTile(
+                        leading: _statusIcon(entry),
+                        title: Text(
+                          entry.displayBarcode,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _monospace,
+                        ),
+                        subtitle: Text(
+                          [
+                            if (entry.context.isNotEmpty) entry.context,
+                            _formatTimestamp(entry.timestamp),
+                          ].join("\n"),
+                        ),
+                        trailing: const Icon(TablerIcons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  BarcodeScanLogDetailWidget(entry: entry),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
         );
       },
     );
@@ -239,36 +244,38 @@ class BarcodeScanLogDetailWidget extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(L10().barcodeScanLog)),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: _statusIcon(entry),
-            title: Text(status),
-            subtitle: Text(
-              [
-                if (entry.hasResponse)
-                  "${L10().statusCode}: ${entry.statusCode}",
-                entry.url,
-                _formatTimestamp(entry.timestamp),
-              ].join("\n"),
-            ),
-          ),
-          if (entry.context.isNotEmpty)
+      body: inventreeScaffoldBodyInsets(
+        ListView(
+          children: [
             ListTile(
-              title: Text(L10().barcodeScanContext),
-              subtitle: Text(entry.context),
+              leading: _statusIcon(entry),
+              title: Text(status),
+              subtitle: Text(
+                [
+                  if (entry.hasResponse)
+                    "${L10().statusCode}: ${entry.statusCode}",
+                  entry.url,
+                  _formatTimestamp(entry.timestamp),
+                ].join("\n"),
+              ),
             ),
-          ListTile(
-            title: Text(L10().barcodeScanData),
-            subtitle: SelectableText(entry.displayBarcode, style: _monospace),
-          ),
-          ListTile(
-            title: Text(L10().barcodeScanResponse),
-            subtitle: entry.response == null
-                ? Text(L10().barcodeScanNoResponse)
-                : SelectableText(entry.responseText, style: _monospace),
-          ),
-        ],
+            if (entry.context.isNotEmpty)
+              ListTile(
+                title: Text(L10().barcodeScanContext),
+                subtitle: Text(entry.context),
+              ),
+            ListTile(
+              title: Text(L10().barcodeScanData),
+              subtitle: SelectableText(entry.displayBarcode, style: _monospace),
+            ),
+            ListTile(
+              title: Text(L10().barcodeScanResponse),
+              subtitle: entry.response == null
+                  ? Text(L10().barcodeScanNoResponse)
+                  : SelectableText(entry.responseText, style: _monospace),
+            ),
+          ],
+        ),
       ),
     );
   }
