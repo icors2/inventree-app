@@ -3,11 +3,14 @@ import "dart:io";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
+import "package:one_context/one_context.dart";
 
 import "package:inventree/barcode/barcode.dart";
+import "package:inventree/barcode/handler.dart";
 import "package:inventree/barcode/quick_count_placard_ocr.dart";
 import "package:inventree/barcode/stock.dart";
 import "package:inventree/barcode/tones.dart";
+import "package:inventree/helpers.dart";
 import "package:inventree/inventree/part.dart";
 import "package:inventree/inventree/quick_count.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
@@ -18,6 +21,7 @@ import "package:inventree/preferences.dart";
 import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/stock/location_list.dart";
+import "package:inventree/widget/stock/quick_count_form_helpers.dart";
 import "package:inventree/widget/stock/quick_count_placard_scanner.dart";
 import "package:inventree/widget/stock/quick_count_snap_panel.dart";
 import "package:inventree/widget/system_ui.dart"
@@ -66,8 +70,10 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   String? _unmatchedPartIpn;
   int? _locationId;
   String _locationLabel = "";
+  late final TextEditingController _manualPartController;
   late final TextEditingController _orderRefController;
   late final TextEditingController _quantityController;
+  final FocusNode _manualPartFocus = FocusNode();
   final FocusNode _orderRefFocus = FocusNode();
   final FocusNode _quantityFocus = FocusNode();
 
@@ -85,10 +91,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   String? _scanError;
   String? _orderRefTextHint;
   double? _systemQtyHint;
+  bool _missingPartWarning = false;
+  bool _missingLocationWarning = false;
+  bool _missingOrderWarning = false;
+  bool _missingQuantityWarning = false;
+  bool _manualPartBusy = false;
 
   @override
   void initState() {
     super.initState();
+    _manualPartController = TextEditingController();
     _orderRefController = TextEditingController();
     _quantityController = TextEditingController(text: "1");
     _orderRefController.addListener(_onOrderEdited);
@@ -138,7 +150,12 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _orderRefTextHint = null;
       _systemQtyHint = handoff.systemQuantity;
       _scanError = null;
+      _missingPartWarning = false;
+      _missingLocationWarning = false;
+      _missingOrderWarning = false;
+      _missingQuantityWarning = false;
     });
+    _syncManualPartField();
 
     InvenTreeSettingsManager().setValue(
       INV_QUICK_COUNT_LAST_LOCATION,
@@ -153,6 +170,12 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     }
 
     _userEditedOrder = true;
+
+    if (_missingOrderWarning && mounted) {
+      setState(() {
+        _missingOrderWarning = false;
+      });
+    }
   }
 
   void _onQuantityEdited() {
@@ -165,6 +188,12 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     if (_highlightQuantity && mounted) {
       setState(() {
         _highlightQuantity = false;
+      });
+    }
+
+    if (_missingQuantityWarning && mounted) {
+      setState(() {
+        _missingQuantityWarning = false;
       });
     }
   }
@@ -191,11 +220,140 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
 
   @override
   void dispose() {
+    _manualPartController.dispose();
     _orderRefController.dispose();
     _quantityController.dispose();
+    _manualPartFocus.dispose();
     _orderRefFocus.dispose();
     _quantityFocus.dispose();
     super.dispose();
+  }
+
+  void _syncManualPartField() {
+    _suppressFieldEditHooks = true;
+
+    if (_partPk != null && _partLabel.isNotEmpty) {
+      _manualPartController.text = _partLabel;
+    } else if (_unmatchedPartIpn != null && _unmatchedPartIpn!.isNotEmpty) {
+      _manualPartController.text = _unmatchedPartIpn!;
+    }
+
+    _suppressFieldEditHooks = false;
+  }
+
+  void _clearPlacardMissingWarnings() {
+    _missingPartWarning = false;
+    _missingLocationWarning = false;
+    _missingOrderWarning = false;
+    _missingQuantityWarning = false;
+  }
+
+  QuickCountPlacardMissingFields _applyPlacardMissingWarnings(
+    ReadPlacardResult result,
+  ) {
+    final QuickCountPlacardMissingFields missing =
+        quickCountPlacardMissingFields(
+          hasPart: _hasPartOrUnknown,
+          hasLocation: _locationId != null && _locationId! > 0,
+          hasOrderRef: _hasOrder,
+          hasOrderTextHint: _orderRefTextHint?.trim().isNotEmpty ?? false,
+          placardQty: result.qty,
+          quantityHighlighted: _highlightQuantity,
+        );
+
+    setState(() {
+      _missingPartWarning = missing.part;
+      _missingLocationWarning = missing.location;
+      _missingOrderWarning = missing.order;
+      _missingQuantityWarning = missing.quantity;
+
+      if (missing.any) {
+        _scanError ??= L10().quickCountPlacardFailed;
+      }
+    });
+
+    return missing;
+  }
+
+  void _applyManualPartLookup(QuickCountManualPartLookup lookup) {
+    if (lookup.unmatchedPartIpn != null &&
+        lookup.unmatchedPartIpn!.isNotEmpty) {
+      _applyUnmatchedPartIpn(lookup.unmatchedPartIpn!.trim());
+    } else if (lookup.partPk != null) {
+      setState(() {
+        _partPk = lookup.partPk;
+        _partLabel = lookup.partLabel.isNotEmpty
+            ? lookup.partLabel
+            : "#${lookup.partPk}";
+        _unmatchedPartIpn = null;
+        _scanError = null;
+        _missingPartWarning = false;
+      });
+    }
+
+    _syncManualPartField();
+  }
+
+  Future<void> _resolveManualPartFromField() async {
+    final String query = _manualPartController.text.trim();
+
+    if (query.isEmpty) {
+      setState(() {
+        _partPk = null;
+        _partLabel = "";
+        _unmatchedPartIpn = null;
+      });
+      return;
+    }
+
+    if (_partPk != null &&
+        (_partLabel == query || _unmatchedPartIpn == query)) {
+      return;
+    }
+
+    setState(() {
+      _manualPartBusy = true;
+    });
+
+    showLoadingOverlay();
+
+    try {
+      final QuickCountManualPartLookup? lookup =
+          await resolveQuickCountManualPart(query);
+
+      if (!mounted) {
+        return;
+      }
+
+      if (lookup != null) {
+        _applyManualPartLookup(lookup);
+      } else {
+        showSnackIcon(L10().quickCountFindNoMatchingParts, success: false);
+      }
+    } finally {
+      hideLoadingOverlay();
+
+      if (mounted) {
+        setState(() {
+          _manualPartBusy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _scanPart() async {
+    await scanBarcode(
+      context,
+      handler: _QuickCountPartBarcodeHandler(
+        onResolved: (QuickCountManualPartLookup lookup) {
+          if (!mounted) {
+            return;
+          }
+
+          _applyManualPartLookup(lookup);
+        },
+      ),
+    );
   }
 
   String _formatQuantity(double value) {
@@ -218,10 +376,12 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _partPk = null;
       _partLabel = "";
       _unmatchedPartIpn = ipn;
+      _missingPartWarning = false;
       if (_mode == QuickCountAdjustMode.subtract) {
         _mode = QuickCountAdjustMode.add;
       }
     });
+    _syncManualPartField();
   }
 
   void _clearUnmatchedPartIpn() {
@@ -272,6 +432,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     setState(() {
       _quantityController.text = _formatQuantity(qty);
       _highlightQuantity = highlight;
+      _missingQuantityWarning = false;
     });
     _suppressFieldEditHooks = false;
     _quantityFocus.requestFocus();
@@ -332,8 +493,10 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
             ? result.partIpn!.trim()
             : (result.partName ?? "#${result.partPk}");
         _scanError = null;
+        _missingPartWarning = false;
       });
       _clearUnmatchedPartIpn();
+      _syncManualPartField();
     }
 
     if (fillLocation &&
@@ -342,6 +505,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       setState(() {
         _locationId = result.locationPk;
         _locationLabel = result.locationName ?? "";
+        _missingLocationWarning = false;
       });
 
       await InvenTreeSettingsManager().setValue(
@@ -356,6 +520,9 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
           (!onlyEmpty ||
               (!_userEditedOrder && _orderRefController.text.isEmpty))) {
         _mergeOrderRef(result.orderRef);
+        setState(() {
+          _missingOrderWarning = false;
+        });
       } else if (result.orderRefTextHint != null &&
           result.orderRefTextHint!.trim().isNotEmpty &&
           (!onlyEmpty ||
@@ -378,6 +545,9 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
                 (_quantityController.text.isEmpty ||
                     _quantityController.text == "1")))) {
       await _applyQuantity(result.qty!);
+      setState(() {
+        _missingQuantityWarning = false;
+      });
     }
 
     setState(() {
@@ -431,7 +601,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         await _qtyFallbacks(upload);
       }
 
-      barcodeSuccessTone();
+      QuickCountPlacardMissingFields missing =
+          const QuickCountPlacardMissingFields();
+
+      if (_snapExpect == QuickCountReadPlacardExpect.placard) {
+        missing = _applyPlacardMissingWarnings(result);
+      }
+
+      if (!missing.any) {
+        barcodeSuccessTone();
+      }
     } finally {
       hideLoadingOverlay();
 
@@ -473,7 +652,9 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         _partPk = scan.partPk;
         _partLabel = scan.partName;
         _unmatchedPartIpn = null;
+        _missingPartWarning = false;
       });
+      _syncManualPartField();
     }
 
     setState(() {
@@ -515,6 +696,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
           setState(() {
             _locationId = id;
             _locationLabel = label;
+            _missingLocationWarning = false;
           });
 
           InvenTreeSettingsManager().setValue(
@@ -541,6 +723,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     setState(() {
       _locationId = picked.pk;
       _locationLabel = picked.pathstring;
+      _missingLocationWarning = false;
     });
 
     await InvenTreeSettingsManager().setValue(
@@ -550,6 +733,18 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   }
 
   double? _readQuantity() => double.tryParse(_quantityController.text.trim());
+
+  String? _orderRefWarningText() {
+    if (_orderRefTextHint != null && _orderRefTextHint!.trim().isNotEmpty) {
+      return _orderRefTextHint;
+    }
+
+    if (_missingOrderWarning) {
+      return L10().quickCountPlacardFieldMissing;
+    }
+
+    return null;
+  }
 
   Future<void> _commit({bool pendingAddOnly = false}) async {
     if (_committing) {
@@ -687,6 +882,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _partPk = null;
       _partLabel = "";
       _unmatchedPartIpn = null;
+      _manualPartController.clear();
       _orderRefController.clear();
       _quantityController.text = "1";
       _mode = QuickCountAdjustMode.add;
@@ -699,6 +895,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _orderRefTextHint = null;
       _systemQtyHint = null;
       _snapExpect = QuickCountReadPlacardExpect.placard;
+      _clearPlacardMissingWarnings();
     });
   }
 
@@ -804,25 +1001,75 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
           onSnapComplete: (file, w, h) => _onSnapComplete(file, w, h),
         ),
         const SizedBox(height: 16),
-        if (_partPk != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(L10().part),
-            subtitle: Text(
-              _partLabel.isNotEmpty ? _partLabel : "#$_partPk",
-              style: Theme.of(context).textTheme.titleMedium,
+        TextField(
+          controller: _manualPartController,
+          focusNode: _manualPartFocus,
+          enabled: !_manualPartBusy && !_committing,
+          decoration: quickCountInputDecoration(
+            context,
+            labelText: L10().part,
+            helperText: L10().quickCountManualPartDetail,
+            warningText: _missingPartWarning
+                ? L10().quickCountPlacardFieldMissing
+                : null,
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(TablerIcons.camera),
+                  tooltip: L10().quickCountSnapPart,
+                  onPressed: _committing || _manualPartBusy
+                      ? null
+                      : () => _setSnapExpect(QuickCountReadPlacardExpect.part),
+                ),
+                IconButton(
+                  icon: const Icon(TablerIcons.barcode),
+                  tooltip: L10().barcodeScanPart,
+                  onPressed: _committing || _manualPartBusy ? null : _scanPart,
+                ),
+              ],
             ),
-          )
-        else if (!_showsUnmatchedPart)
-          Text(L10().quickCountScanPartFirst),
+          ),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_missingPartWarning) {
+              setState(() {
+                _missingPartWarning = false;
+              });
+            }
+          },
+          onEditingComplete: _resolveManualPartFromField,
+          onSubmitted: (_) => _resolveManualPartFromField(),
+        ),
+        if (!_hasPartOrUnknown && !_showsUnmatchedPart)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              L10().quickCountScanPartFirst,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         const Divider(),
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(L10().stockLocation),
-          subtitle: Text(
-            _locationLabel.isNotEmpty
-                ? _locationLabel
-                : L10().quickCountLocationHint,
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _locationLabel.isNotEmpty
+                    ? _locationLabel
+                    : L10().quickCountLocationHint,
+              ),
+              if (_missingLocationWarning)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: quickCountWarningRow(
+                    context,
+                    L10().quickCountPlacardFieldMissing,
+                  ),
+                ),
+            ],
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -863,11 +1110,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
           onChanged: (_) {
             setState(() {
               _orderRefTextHint = null;
+              _missingOrderWarning = false;
             });
           },
-          decoration: InputDecoration(
+          decoration: quickCountInputDecoration(
+            context,
             labelText: L10().orderRefMoSo,
-            helperText: _orderRefTextHint ?? L10().orderRefMoSoDetail,
+            helperText: _orderRefWarningText() == null
+                ? L10().orderRefMoSoDetail
+                : null,
+            warningText: _orderRefWarningText(),
             suffixIcon: IconButton(
               icon: const Icon(TablerIcons.camera),
               tooltip: L10().quickCountSnapOrder,
@@ -892,21 +1144,28 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         TextField(
           controller: _quantityController,
           focusNode: _quantityFocus,
-          decoration: InputDecoration(
-            labelText: L10().quantity,
-            helperText: _highlightQuantity
-                ? L10().quickCountQuantityConfirm
-                : null,
-            suffixIcon: IconButton(
-              icon: const Icon(TablerIcons.camera),
-              tooltip: L10().quickCountSnapQty,
-              onPressed: () => _setSnapExpect(QuickCountReadPlacardExpect.qty),
-            ),
-            filled: _highlightQuantity,
-            fillColor: _highlightQuantity
-                ? Theme.of(context).colorScheme.secondaryContainer
-                : null,
-          ),
+          decoration:
+              quickCountInputDecoration(
+                context,
+                labelText: L10().quantity,
+                helperText: _highlightQuantity
+                    ? L10().quickCountQuantityConfirm
+                    : null,
+                warningText: _missingQuantityWarning
+                    ? L10().quickCountPlacardFieldMissing
+                    : null,
+                suffixIcon: IconButton(
+                  icon: const Icon(TablerIcons.camera),
+                  tooltip: L10().quickCountSnapQty,
+                  onPressed: () =>
+                      _setSnapExpect(QuickCountReadPlacardExpect.qty),
+                ),
+              ).copyWith(
+                filled: _highlightQuantity,
+                fillColor: _highlightQuantity
+                    ? Theme.of(context).colorScheme.secondaryContainer
+                    : null,
+              ),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp("[0-9.,]")),
@@ -969,6 +1228,32 @@ class QuickCountLocationPickerPage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _QuickCountPartBarcodeHandler extends BarcodeHandler {
+  _QuickCountPartBarcodeHandler({required this.onResolved});
+
+  final void Function(QuickCountManualPartLookup lookup) onResolved;
+
+  @override
+  String getOverlayText(BuildContext context) => L10().quickCountScanPart;
+
+  @override
+  Future<void> onBarcodeMatched(Map<String, dynamic> data) async {
+    final QuickCountManualPartLookup? lookup =
+        quickCountManualPartLookupFromBarcode(data);
+
+    if (lookup == null) {
+      return;
+    }
+
+    barcodeSuccessTone();
+    onResolved(lookup);
+
+    if (hasContext()) {
+      OneContext().pop();
+    }
   }
 }
 

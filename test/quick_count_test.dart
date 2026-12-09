@@ -4,6 +4,70 @@ import "package:inventree/inventree/quick_count.dart";
 import "package:inventree/inventree/stock.dart";
 
 void main() {
+  group("Quick Count manual part lookup", () {
+    test("reads part pk from barcode JSON", () {
+      final QuickCountManualPartLookup? lookup =
+          quickCountManualPartLookupFromBarcode({
+            "part": {
+              "pk": 90,
+              "name": "Synthetic",
+              "IPN": "SYN-MANUAL-90",
+              "full_name": "SYN-MANUAL-90 — Synthetic",
+            },
+            "success": true,
+          });
+
+      expect(lookup?.partPk, 90);
+      expect(lookup?.partLabel, "SYN-MANUAL-90");
+      expect(lookup?.unmatchedPartIpn, isNull);
+    });
+
+    test("reads unmatched IPN from barcode JSON", () {
+      final QuickCountManualPartLookup? lookup =
+          quickCountManualPartLookupFromBarcode({
+            "unmatched_part_ipn": "SYN-PENDING-1",
+            "match_type": "unmatched_part_ipn",
+          });
+
+      expect(lookup?.partPk, isNull);
+      expect(lookup?.unmatchedPartIpn, "SYN-PENDING-1");
+    });
+  });
+
+  group("Quick Count placard missing fields", () {
+    test("marks all fields when placard returned nothing", () {
+      final QuickCountPlacardMissingFields missing =
+          quickCountPlacardMissingFields(
+            hasPart: false,
+            hasLocation: false,
+            hasOrderRef: false,
+            hasOrderTextHint: false,
+            placardQty: null,
+            quantityHighlighted: false,
+          );
+
+      expect(missing.any, isTrue);
+      expect(missing.part, isTrue);
+      expect(missing.location, isTrue);
+      expect(missing.order, isTrue);
+      expect(missing.quantity, isTrue);
+    });
+
+    test("order text hint counts as order signal", () {
+      final QuickCountPlacardMissingFields missing =
+          quickCountPlacardMissingFields(
+            hasPart: true,
+            hasLocation: true,
+            hasOrderRef: false,
+            hasOrderTextHint: true,
+            placardQty: 3,
+            quantityHighlighted: true,
+          );
+
+      expect(missing.any, isFalse);
+    });
+  });
+
   group("Quick Count unmatched part IPN", () {
     test("reads unmatched_part_ipn from barcode JSON", () {
       expect(

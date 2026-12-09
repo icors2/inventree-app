@@ -1116,6 +1116,12 @@
 
   "quickCountSnapPlacard": "Snap placard",
   "@quickCountSnapPlacard": {},
+  "quickCountSnapPart": "Snap part",
+  "@quickCountSnapPart": {},
+  "quickCountManualPartDetail": "Type or scan the part IPN when no placard is available",
+  "@quickCountManualPartDetail": {},
+  "quickCountPlacardFieldMissing": "Not read from placard — enter manually",
+  "@quickCountPlacardFieldMissing": {},
   "quickCountSnapLocation": "Snap location",
   "@quickCountSnapLocation": {},
   "quickCountSnapOrder": "Snap MO/SO",

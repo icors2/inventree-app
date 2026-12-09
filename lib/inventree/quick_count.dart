@@ -6,6 +6,7 @@ import "package:inventree/api.dart";
 import "package:inventree/barcode/match.dart";
 import "package:inventree/inventree/model.dart";
 import "package:inventree/inventree/part.dart";
+import "package:inventree/inventree/quick_count_plugin_api.dart";
 import "package:inventree/inventree/stock.dart";
 import "package:inventree/inventree/stock_order_ref.dart";
 
@@ -220,6 +221,165 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     orderRef: orderRef,
     partName: partName,
   );
+}
+
+/// Result of resolving a typed part value (barcode API, Find, or part search).
+class QuickCountManualPartLookup {
+  QuickCountManualPartLookup({
+    this.partPk,
+    this.partLabel = "",
+    this.unmatchedPartIpn,
+  });
+
+  final int? partPk;
+  final String partLabel;
+  final String? unmatchedPartIpn;
+}
+
+QuickCountManualPartLookup? quickCountManualPartLookupFromBarcode(
+  Map<String, dynamic> data,
+) {
+  final String? unmatched = unmatchedPartIpnFromBarcodeResponse(data);
+
+  if (unmatched != null) {
+    return QuickCountManualPartLookup(
+      unmatchedPartIpn: unmatched,
+      partLabel: unmatched,
+    );
+  }
+
+  final int? pk = partPkFromBarcodeResponse(data);
+
+  if (pk == null) {
+    return null;
+  }
+
+  String label = "";
+  final dynamic part = data[InvenTreePart.MODEL_TYPE];
+
+  if (part is Map) {
+    final String ipn = (part["IPN"] ?? "").toString().trim();
+    final String name = (part["full_name"] ?? part["name"] ?? "").toString();
+
+    if (ipn.isNotEmpty) {
+      label = ipn;
+    } else if (name.isNotEmpty) {
+      label = name;
+    } else {
+      label = "#$pk";
+    }
+  } else {
+    label = "#$pk";
+  }
+
+  return QuickCountManualPartLookup(partPk: pk, partLabel: label);
+}
+
+/// Fields still empty after a placard snap (drives orange manual-entry hints).
+class QuickCountPlacardMissingFields {
+  const QuickCountPlacardMissingFields({
+    this.part = false,
+    this.location = false,
+    this.order = false,
+    this.quantity = false,
+  });
+
+  final bool part;
+  final bool location;
+  final bool order;
+  final bool quantity;
+
+  bool get any => part || location || order || quantity;
+}
+
+QuickCountPlacardMissingFields quickCountPlacardMissingFields({
+  required bool hasPart,
+  required bool hasLocation,
+  required bool hasOrderRef,
+  required bool hasOrderTextHint,
+  required double? placardQty,
+  required bool quantityHighlighted,
+}) {
+  return QuickCountPlacardMissingFields(
+    part: !hasPart,
+    location: !hasLocation,
+    order: !hasOrderRef && !hasOrderTextHint,
+    quantity: (placardQty == null || placardQty <= 0) && !quantityHighlighted,
+  );
+}
+
+Future<QuickCountManualPartLookup?> resolveQuickCountManualPart(
+  String raw,
+) async {
+  final String query = raw.trim();
+
+  if (query.isEmpty) {
+    return null;
+  }
+
+  final Map<String, dynamic>? barcodeData = await quickCountPostBarcode(query);
+
+  if (barcodeData != null) {
+    final QuickCountManualPartLookup? fromBarcode =
+        quickCountManualPartLookupFromBarcode(barcodeData);
+
+    if (fromBarcode != null) {
+      return fromBarcode;
+    }
+  }
+
+  final QuickCountFindResponse find = await postQuickCountFind(
+    searchType: QuickCountFindSearchType.part,
+    query: query,
+  );
+
+  if ((find.error == null || find.error!.isEmpty) && find.results.isNotEmpty) {
+    final Set<int> partPks = find.results.map((row) => row.partPk).toSet();
+
+    if (partPks.length == 1) {
+      final QuickCountFindResultRow row = find.results.first;
+      final String label = row.partIpn.trim().isNotEmpty
+          ? row.partIpn.trim()
+          : row.partName.trim();
+
+      return QuickCountManualPartLookup(
+        partPk: row.partPk,
+        partLabel: label.isNotEmpty ? label : "#${row.partPk}",
+      );
+    }
+  }
+
+  final List<InvenTreeModel> parts = await InvenTreePart().search(
+    query,
+    limit: 10,
+  );
+
+  InvenTreePart? exactIpn;
+  InvenTreePart? only;
+
+  for (final InvenTreeModel entry in parts) {
+    if (entry is! InvenTreePart) {
+      continue;
+    }
+
+    if (entry.IPN.toUpperCase() == query.toUpperCase()) {
+      exactIpn = entry;
+      break;
+    }
+
+    only ??= entry;
+  }
+
+  final InvenTreePart? picked = exactIpn ?? (parts.length == 1 ? only : null);
+
+  if (picked != null) {
+    return QuickCountManualPartLookup(
+      partPk: picked.pk,
+      partLabel: picked.fullname,
+    );
+  }
+
+  return null;
 }
 
 bool quickCountOrderRefMatches(InvenTreeStockItem item, String orderRef) {
