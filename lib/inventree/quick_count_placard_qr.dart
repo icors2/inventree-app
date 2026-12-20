@@ -257,9 +257,12 @@ QuickCountPlacardExtras quickCountPlacardExtrasFromReadPlacardJson(
 Future<QuickCountScanResult?> resolveQuickCountFromPlacardQr(
   QuickCountPlacardQrFields fields,
 ) async {
-  final QuickCountPlacardQrScanDraft draft = quickCountPlacardQrScanDraft(fields);
-  final QuickCountManualPartLookup? lookup =
-      await resolveQuickCountManualPart(draft.partIpn);
+  final QuickCountPlacardQrScanDraft draft = quickCountPlacardQrScanDraft(
+    fields,
+  );
+  final QuickCountManualPartLookup? lookup = await resolveQuickCountManualPart(
+    draft.partIpn,
+  );
 
   if (lookup == null) {
     return QuickCountScanResult(

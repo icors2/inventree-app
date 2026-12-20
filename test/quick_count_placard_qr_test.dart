@@ -11,8 +11,9 @@ void main() {
         "V:1|PN:EXAMPLE-1001-A|MO:MO-000123-001|QTY:250|OF:3|OP:OP20|DUE:2026-12-31";
 
     test("parses full placard QR", () {
-      final QuickCountPlacardQrFields? fields =
-          parseQuickCountPlacardQr(fullPayload);
+      final QuickCountPlacardQrFields? fields = parseQuickCountPlacardQr(
+        fullPayload,
+      );
 
       expect(fields, isNotNull);
       expect(fields!.partIpn, "EXAMPLE-1001-A");
@@ -25,8 +26,9 @@ void main() {
     });
 
     test("parses optional V:1 prefix", () {
-      final QuickCountPlacardQrFields? fields =
-          parseQuickCountPlacardQr(versionedPayload);
+      final QuickCountPlacardQrFields? fields = parseQuickCountPlacardQr(
+        versionedPayload,
+      );
 
       expect(fields?.formatVersion, 1);
       expect(fields?.partIpn, "EXAMPLE-1001-A");
@@ -51,8 +53,9 @@ void main() {
     });
 
     test("allows partial payload with PN and MO only", () {
-      final QuickCountPlacardQrFields? fields =
-          parseQuickCountPlacardQr("PN:EXAMPLE-1001-A|MO:MO-000123-001");
+      final QuickCountPlacardQrFields? fields = parseQuickCountPlacardQr(
+        "PN:EXAMPLE-1001-A|MO:MO-000123-001",
+      );
 
       expect(fields?.partIpn, "EXAMPLE-1001-A");
       expect(fields?.orderMo, "MO-000123-001");
@@ -81,7 +84,10 @@ void main() {
       expect(parseQuickCountPlacardQr("PN:EXAMPLE|QTY:abc"), isNull);
       expect(parseQuickCountPlacardQr("PN:EXAMPLE|QTY:0"), isNull);
       expect(parseQuickCountPlacardQr("PN:EXAMPLE|DUE:not-a-date"), isNull);
-      expect(parseQuickCountPlacardQr("V:beta|PN:EXAMPLE-1001-A|QTY:1"), isNull);
+      expect(
+        parseQuickCountPlacardQr("V:beta|PN:EXAMPLE-1001-A|QTY:1"),
+        isNull,
+      );
     });
   });
 

@@ -100,8 +100,9 @@ class _QuickCountCameraScannerPageState
       }
 
       if (_isPlacard) {
-        final QuickCountPlacardQrFields? placardQr =
-            parseQuickCountPlacardQr(value);
+        final QuickCountPlacardQrFields? placardQr = parseQuickCountPlacardQr(
+          value,
+        );
 
         if (placardQr != null) {
           unawaited(_finalizePlacardQr(placardQr));
@@ -300,7 +301,6 @@ class _QuickCountCameraScannerPageState
   }
 
   Future<void> _completePlacardScan(QuickCountScanResult? result) async {
-
     await _controller.stop();
 
     if (!mounted) {

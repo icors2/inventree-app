@@ -101,8 +101,9 @@ class ReadPlacardResult {
     final String? rawTextField = json["raw_text"]?.toString();
 
     if (rawTextField != null && rawTextField.trim().isNotEmpty) {
-      final QuickCountPlacardQrFields? parsed =
-          parseQuickCountPlacardQr(rawTextField);
+      final QuickCountPlacardQrFields? parsed = parseQuickCountPlacardQr(
+        rawTextField,
+      );
 
       if (parsed != null) {
         extrasFromQrText = QuickCountPlacardExtras(
@@ -114,7 +115,9 @@ class ReadPlacardResult {
     }
 
     final QuickCountPlacardExtras extras =
-        quickCountPlacardExtrasFromReadPlacardJson(json).merge(extrasFromQrText);
+        quickCountPlacardExtrasFromReadPlacardJson(
+          json,
+        ).merge(extrasFromQrText);
 
     return ReadPlacardResult(
       partPk: partFields.pk,
