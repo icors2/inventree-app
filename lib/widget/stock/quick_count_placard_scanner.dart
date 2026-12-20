@@ -10,6 +10,7 @@ import "package:inventree/barcode/quick_count_placard_ocr.dart";
 import "package:inventree/barcode/scan_selection.dart";
 import "package:inventree/barcode/tones.dart";
 import "package:inventree/inventree/quick_count.dart";
+import "package:inventree/inventree/quick_count_placard_qr.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/snacks.dart";
@@ -94,7 +95,21 @@ class _QuickCountCameraScannerPageState
     for (final Barcode code in capture.barcodes) {
       final String value = barcodeDecodedValue(code).trim();
 
-      if (value.isNotEmpty && _rawBarcodes.add(value)) {
+      if (value.isEmpty) {
+        continue;
+      }
+
+      if (_isPlacard) {
+        final QuickCountPlacardQrFields? placardQr =
+            parseQuickCountPlacardQr(value);
+
+        if (placardQr != null) {
+          unawaited(_finalizePlacardQr(placardQr));
+          return;
+        }
+      }
+
+      if (_rawBarcodes.add(value)) {
         added = true;
       }
     }
@@ -220,6 +235,28 @@ class _QuickCountCameraScannerPageState
     Navigator.of(context).pop(orderRef);
   }
 
+  Future<void> _finalizePlacardQr(QuickCountPlacardQrFields placardQr) async {
+    if (_finalizing) {
+      return;
+    }
+
+    _finalizing = true;
+    _gatherTimer?.cancel();
+    _ocrDebounce?.cancel();
+
+    showLoadingOverlay();
+
+    QuickCountScanResult? result;
+
+    try {
+      result = await resolveQuickCountFromPlacardQr(placardQr);
+    } finally {
+      hideLoadingOverlay();
+    }
+
+    await _completePlacardScan(result);
+  }
+
   Future<void> _finalizePlacard() async {
     if (_finalizing) {
       return;
@@ -245,6 +282,25 @@ class _QuickCountCameraScannerPageState
       hideLoadingOverlay();
     }
 
+    if (result != null &&
+        result.suggestedQuantity == null &&
+        suggestedQty != null) {
+      result = QuickCountScanResult(
+        partPk: result.partPk,
+        unmatchedPartIpn: result.unmatchedPartIpn,
+        orderRef: result.orderRef,
+        partName: result.partName,
+        suggestedQuantity: suggestedQty,
+        highlightSuggestedQuantity: true,
+        placardExtras: result.placardExtras,
+      );
+    }
+
+    await _completePlacardScan(result);
+  }
+
+  Future<void> _completePlacardScan(QuickCountScanResult? result) async {
+
     await _controller.stop();
 
     if (!mounted) {
@@ -268,16 +324,7 @@ class _QuickCountCameraScannerPageState
     }
 
     barcodeSuccessTone();
-    Navigator.of(context).pop(
-      QuickCountScanResult(
-        partPk: result.partPk,
-        unmatchedPartIpn: result.unmatchedPartIpn,
-        orderRef: result.orderRef,
-        partName: result.partName,
-        suggestedQuantity: suggestedQty,
-        highlightSuggestedQuantity: suggestedQty != null,
-      ),
-    );
+    Navigator.of(context).pop(result);
   }
 
   String _placardOverlayText() {

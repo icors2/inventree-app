@@ -13,6 +13,7 @@ import "package:inventree/barcode/tones.dart";
 import "package:inventree/helpers.dart";
 import "package:inventree/inventree/part.dart";
 import "package:inventree/inventree/quick_count.dart";
+import "package:inventree/inventree/quick_count_placard_qr.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
 import "package:inventree/inventree/stock.dart";
 import "package:inventree/inventree/stock_order_ref.dart";
@@ -90,6 +91,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   File? _snapPreviewFile;
   String? _scanError;
   String? _orderRefTextHint;
+  QuickCountPlacardExtras _placardExtras = const QuickCountPlacardExtras();
   double? _systemQtyHint;
   bool _missingPartWarning = false;
   bool _missingLocationWarning = false;
@@ -438,6 +440,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     _quantityFocus.requestFocus();
   }
 
+  void _applyPlacardExtras(QuickCountPlacardExtras extras) {
+    if (extras.isEmpty) {
+      return;
+    }
+
+    setState(() {
+      _placardExtras = _placardExtras.merge(extras);
+    });
+  }
+
   void _mergeOrderRef(String? value) {
     if (value == null || value.trim().isEmpty) {
       return;
@@ -548,6 +560,10 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       setState(() {
         _missingQuantityWarning = false;
       });
+    }
+
+    if (fillPart || expect == QuickCountReadPlacardExpect.placard) {
+      _applyPlacardExtras(result.placardExtras);
     }
 
     setState(() {
@@ -671,6 +687,8 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         _quantityController.text = _formatQuantity(scan.suggestedQuantity!);
         _highlightQuantity = scan.highlightSuggestedQuantity;
       }
+
+      _placardExtras = scan.placardExtras;
     });
 
     if (_partLabel.isEmpty && _partPk != null) {
@@ -893,6 +911,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _snapPreviewFile = null;
       _scanError = null;
       _orderRefTextHint = null;
+      _placardExtras = const QuickCountPlacardExtras();
       _systemQtyHint = null;
       _snapExpect = QuickCountReadPlacardExpect.placard;
       _clearPlacardMissingWarnings();
@@ -1130,6 +1149,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => _quantityFocus.requestFocus(),
         ),
+        if (formatQuickCountPlacardExtrasLine(_placardExtras) != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: Text(
+              formatQuickCountPlacardExtrasLine(_placardExtras)!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (_hasPartOrUnknown &&
             !_hasOrder &&
             _mode == QuickCountAdjustMode.subtract)

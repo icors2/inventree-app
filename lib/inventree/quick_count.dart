@@ -6,6 +6,7 @@ import "package:inventree/api.dart";
 import "package:inventree/barcode/match.dart";
 import "package:inventree/inventree/model.dart";
 import "package:inventree/inventree/part.dart";
+import "package:inventree/inventree/quick_count_placard_qr.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
 import "package:inventree/inventree/stock.dart";
 import "package:inventree/inventree/stock_order_ref.dart";
@@ -135,6 +136,7 @@ class QuickCountScanResult {
     this.partName = "",
     this.suggestedQuantity,
     this.highlightSuggestedQuantity = false,
+    this.placardExtras = const QuickCountPlacardExtras(),
   });
 
   final int? partPk;
@@ -145,12 +147,21 @@ class QuickCountScanResult {
   /// When set, prefill quantity on the form; user must confirm before Apply.
   final double? suggestedQuantity;
   final bool highlightSuggestedQuantity;
+  final QuickCountPlacardExtras placardExtras;
 }
 
 /// Resolve part (server) and MO/SO (local regex first) from gathered placard scans.
 Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
   Iterable<String> rawBarcodes,
 ) async {
+  for (final String raw in rawBarcodes) {
+    final QuickCountPlacardQrFields? placardQr = parseQuickCountPlacardQr(raw);
+
+    if (placardQr != null) {
+      return resolveQuickCountFromPlacardQr(placardQr);
+    }
+  }
+
   final Map<String, String> rawByNormalized = {};
 
   for (final String raw in rawBarcodes) {
