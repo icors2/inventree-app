@@ -6,6 +6,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:inventree/api.dart";
+import "package:inventree/inventree/quick_count_labels.dart";
 import "package:inventree/inventree/quick_count_placard_qr.dart";
 
 const String kShopfloorQuickCountPath = "plugin/shopfloorbarcode/quick-count/";
@@ -85,6 +86,10 @@ class ReadPlacardResult {
       part = json["part"] as Map<String, dynamic>;
     }
 
+    final QuickCountPartJsonFields partFields = quickCountPartFieldsFromJson(
+      part,
+    );
+
     Map<String, dynamic>? loc;
 
     if (json["stocklocation"] is Map) {
@@ -112,9 +117,9 @@ class ReadPlacardResult {
         quickCountPlacardExtrasFromReadPlacardJson(json).merge(extrasFromQrText);
 
     return ReadPlacardResult(
-      partPk: part?["pk"] as int?,
-      partName: part?["name"]?.toString(),
-      partIpn: part?["IPN"]?.toString(),
+      partPk: partFields.pk,
+      partName: partFields.name,
+      partIpn: partFields.ipn,
       locationPk: loc?["pk"] as int?,
       locationName: loc?["name"]?.toString(),
       orderRef: json["order_ref"]?.toString(),

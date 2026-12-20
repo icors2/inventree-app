@@ -44,6 +44,11 @@ const String INV_PART_SHOW_REQUIREMENTS = "partShowRequirements";
 const String INV_STOCK_SHOW_TESTS = "stockShowTests";
 const String INV_STOCK_CONFIRM_SCAN = "stockConfirmScan";
 const String INV_QUICK_COUNT_LAST_LOCATION = "quickCountLastLocation";
+const String INV_QUICK_COUNT_PRIMARY_SCAN_MODE = "quickCountPrimaryScanMode";
+
+/// [INV_QUICK_COUNT_PRIMARY_SCAN_MODE] values for Quick Count Count tab.
+const int QUICK_COUNT_PRIMARY_SCAN_CAMERA = 0;
+const int QUICK_COUNT_PRIMARY_SCAN_BARCODE = 1;
 
 // Purchase order settings
 const String INV_PO_ENABLE = "poEnable";

@@ -13,6 +13,7 @@ import "package:inventree/barcode/tones.dart";
 import "package:inventree/helpers.dart";
 import "package:inventree/inventree/part.dart";
 import "package:inventree/inventree/quick_count.dart";
+import "package:inventree/inventree/quick_count_labels.dart";
 import "package:inventree/inventree/quick_count_placard_qr.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
 import "package:inventree/inventree/stock.dart";
@@ -98,6 +99,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   bool _missingOrderWarning = false;
   bool _missingQuantityWarning = false;
   bool _manualPartBusy = false;
+  QuickCountPrimaryScanMode _primaryScanMode = QuickCountPrimaryScanMode.camera;
 
   @override
   void initState() {
@@ -201,6 +203,21 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   }
 
   Future<void> _bootstrap() async {
+    final int savedScanMode =
+        await InvenTreeSettingsManager().getValue(
+              INV_QUICK_COUNT_PRIMARY_SCAN_MODE,
+              QUICK_COUNT_PRIMARY_SCAN_CAMERA,
+            )
+            as int;
+
+    if (mounted) {
+      setState(() {
+        _primaryScanMode = savedScanMode == QUICK_COUNT_PRIMARY_SCAN_BARCODE
+            ? QuickCountPrimaryScanMode.barcode
+            : QuickCountPrimaryScanMode.camera;
+      });
+    }
+
     final int savedLoc =
         await InvenTreeSettingsManager().getValue(
               INV_QUICK_COUNT_LAST_LOCATION,
@@ -499,11 +516,19 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     } else if (fillPart &&
         result.partPk != null &&
         (!onlyEmpty || _partPk == null)) {
+      final String partLabel = await resolveQuickCountPartDisplayLabel(
+        partPk: result.partPk,
+        partIpn: result.partIpn,
+        partName: result.partName,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
       setState(() {
         _partPk = result.partPk;
-        _partLabel = result.partIpn?.trim().isNotEmpty == true
-            ? result.partIpn!.trim()
-            : (result.partName ?? "#${result.partPk}");
+        _partLabel = partLabel;
         _scanError = null;
         _missingPartWarning = false;
       });
@@ -645,6 +670,28 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     });
   }
 
+  Future<void> _setPrimaryScanMode(QuickCountPrimaryScanMode mode) async {
+    if (_primaryScanMode == mode) {
+      return;
+    }
+
+    setState(() {
+      _primaryScanMode = mode;
+
+      if (mode == QuickCountPrimaryScanMode.barcode) {
+        _snapPreviewFile = null;
+        _snapExpect = QuickCountReadPlacardExpect.placard;
+      }
+    });
+
+    await InvenTreeSettingsManager().setValue(
+      INV_QUICK_COUNT_PRIMARY_SCAN_MODE,
+      mode == QuickCountPrimaryScanMode.barcode
+          ? QUICK_COUNT_PRIMARY_SCAN_BARCODE
+          : QUICK_COUNT_PRIMARY_SCAN_CAMERA,
+    );
+  }
+
   Future<void> _liveBarcodeFallback() async {
     final QuickCountScanResult? scan = await Navigator.of(context).push(
       MaterialPageRoute(
@@ -664,9 +711,21 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         (!onlyEmpty || _partPk == null)) {
       _applyUnmatchedPartIpn(scan.unmatchedPartIpn!.trim());
     } else if (scan.partPk != null && (!onlyEmpty || _partPk == null)) {
+      String partLabel = scan.partName.trim();
+
+      if (partLabel.isEmpty) {
+        partLabel = await resolveQuickCountPartDisplayLabel(
+          partPk: scan.partPk,
+        );
+      }
+
+      if (!mounted) {
+        return;
+      }
+
       setState(() {
         _partPk = scan.partPk;
-        _partLabel = scan.partName;
+        _partLabel = partLabel;
         _unmatchedPartIpn = null;
         _missingPartWarning = false;
       });
@@ -691,13 +750,16 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _placardExtras = scan.placardExtras;
     });
 
-    if (_partLabel.isEmpty && _partPk != null) {
-      final dynamic part = await InvenTreePart().get(_partPk!);
+    if (_partLabel.isEmpty && _partPk != null && mounted) {
+      final String fetched = await resolveQuickCountPartDisplayLabel(
+        partPk: _partPk,
+      );
 
-      if (part is InvenTreePart && mounted) {
+      if (mounted && fetched.isNotEmpty) {
         setState(() {
-          _partLabel = part.fullname;
+          _partLabel = fetched;
         });
+        _syncManualPartField();
       }
     }
   }
@@ -935,14 +997,30 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: IconButton(
-            icon: const Icon(TablerIcons.barcode),
-            tooltip: L10().quickCountLiveBarcodeScan,
-            onPressed: _liveBarcodeFallback,
-          ),
+        Text(
+          L10().quickCountPrimaryScanModeLabel,
+          style: Theme.of(context).textTheme.labelMedium,
         ),
+        const SizedBox(height: 8),
+        SegmentedButton<QuickCountPrimaryScanMode>(
+          segments: [
+            ButtonSegment(
+              value: QuickCountPrimaryScanMode.camera,
+              label: Text(L10().quickCountPrimaryScanCamera),
+              icon: const Icon(TablerIcons.camera),
+            ),
+            ButtonSegment(
+              value: QuickCountPrimaryScanMode.barcode,
+              label: Text(L10().quickCountPrimaryScanBarcode),
+              icon: const Icon(TablerIcons.barcode),
+            ),
+          ],
+          selected: {_primaryScanMode},
+          onSelectionChanged: (Set<QuickCountPrimaryScanMode> selected) {
+            _setPrimaryScanMode(selected.first);
+          },
+        ),
+        const SizedBox(height: 12),
         Text(
           L10().quickCountIntro,
           style: Theme.of(context).textTheme.bodySmall,
@@ -1011,14 +1089,54 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
-        QuickCountSnapPanel(
-          expect: _snapExpect,
-          busy: _snapping || _committing,
-          previewFile: _snapPreviewFile,
-          onlyFillEmptyRetake: _onlyFillEmptyPlacardFields,
-          onRetake: _onRetake,
-          onSnapComplete: (file, w, h) => _onSnapComplete(file, w, h),
-        ),
+        if (_primaryScanMode == QuickCountPrimaryScanMode.camera)
+          QuickCountSnapPanel(
+            expect: _snapExpect,
+            busy: _snapping || _committing,
+            previewFile: _snapPreviewFile,
+            onlyFillEmptyRetake: _onlyFillEmptyPlacardFields,
+            onRetake: _onRetake,
+            onSnapComplete: (file, w, h) => _onSnapComplete(file, w, h),
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 32,
+                    horizontal: 16,
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        TablerIcons.scan,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        L10().quickCountBarcodeScanDetail,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _snapping || _committing
+                    ? null
+                    : _liveBarcodeFallback,
+                icon: const Icon(TablerIcons.barcode),
+                label: Text(L10().quickCountBarcodeScanPlacard),
+              ),
+            ],
+          ),
         const SizedBox(height: 16),
         TextField(
           controller: _manualPartController,

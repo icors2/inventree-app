@@ -30,6 +30,30 @@ void main() {
       expect(result.orderRef, "FAB0099999-001-0101");
       expect(result.qty, 4);
     });
+
+    test("reads lowercase ipn and full_name from part JSON", () {
+      final ReadPlacardResult result = ReadPlacardResult.fromJson({
+        "part": {
+          "pk": 99,
+          "ipn": "EXAMPLE-1001-A",
+          "full_name": "Example synthetic widget",
+        },
+      });
+
+      expect(result.partPk, 99);
+      expect(result.partIpn, "EXAMPLE-1001-A");
+      expect(result.partName, "Example synthetic widget");
+    });
+
+    test("part with pk only omits ipn and name", () {
+      final ReadPlacardResult result = ReadPlacardResult.fromJson({
+        "part": {"pk": 12345},
+      });
+
+      expect(result.partPk, 12345);
+      expect(result.partIpn, isNull);
+      expect(result.partName, isNull);
+    });
   });
 
   group("quickCountPluginErrorMessage", () {

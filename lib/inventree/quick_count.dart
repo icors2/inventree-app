@@ -6,10 +6,14 @@ import "package:inventree/api.dart";
 import "package:inventree/barcode/match.dart";
 import "package:inventree/inventree/model.dart";
 import "package:inventree/inventree/part.dart";
+import "package:inventree/inventree/quick_count_labels.dart";
 import "package:inventree/inventree/quick_count_placard_qr.dart";
 import "package:inventree/inventree/quick_count_plugin_api.dart";
 import "package:inventree/inventree/stock.dart";
 import "package:inventree/inventree/stock_order_ref.dart";
+
+/// Primary scan control on the Quick Count Count tab.
+enum QuickCountPrimaryScanMode { camera, barcode }
 
 /// MO/SO placard barcodes (matches web `DEFAULT_ORDER_REF_REGEX`).
 final RegExp quickCountOrderRefPattern = RegExp(
@@ -218,7 +222,13 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     final dynamic part = data[InvenTreePart.MODEL_TYPE];
 
     if (part is Map) {
-      partName = (part["full_name"] ?? part["name"] ?? "").toString();
+      final QuickCountPartJsonFields fields = quickCountPartFieldsFromJson(
+        Map<String, dynamic>.from(part),
+      );
+      partName = quickCountPartPrimaryLabel(
+        fields.ipn ?? "",
+        fields.name ?? "",
+      );
     }
   }
 
@@ -269,14 +279,12 @@ QuickCountManualPartLookup? quickCountManualPartLookupFromBarcode(
   final dynamic part = data[InvenTreePart.MODEL_TYPE];
 
   if (part is Map) {
-    final String ipn = (part["IPN"] ?? "").toString().trim();
-    final String name = (part["full_name"] ?? part["name"] ?? "").toString();
+    final QuickCountPartJsonFields fields = quickCountPartFieldsFromJson(
+      Map<String, dynamic>.from(part),
+    );
+    label = quickCountPartPrimaryLabel(fields.ipn ?? "", fields.name ?? "");
 
-    if (ipn.isNotEmpty) {
-      label = ipn;
-    } else if (name.isNotEmpty) {
-      label = name;
-    } else {
+    if (label.isEmpty) {
       label = "#$pk";
     }
   } else {

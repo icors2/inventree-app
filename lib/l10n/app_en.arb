@@ -1147,6 +1147,17 @@
   "quickCountLiveBarcodeScan": "Live barcode scan",
   "@quickCountLiveBarcodeScan": {},
 
+  "quickCountPrimaryScanCamera": "Camera",
+  "@quickCountPrimaryScanCamera": {},
+  "quickCountPrimaryScanBarcode": "Barcode / QR",
+  "@quickCountPrimaryScanBarcode": {},
+  "quickCountPrimaryScanModeLabel": "Primary scan method",
+  "@quickCountPrimaryScanModeLabel": {},
+  "quickCountBarcodeScanPlacard": "Scan placard or barcode",
+  "@quickCountBarcodeScanPlacard": {},
+  "quickCountBarcodeScanDetail": "Scan structured placard QR, part barcode, location, or MO/SO",
+  "@quickCountBarcodeScanDetail": {},
+
   "quickCountMoFallback": "No (or not enough) stock for that MO/SO; quantity was taken from other items at this location (Kanban / mixed bin).",
   "@quickCountMoFallback": {},
 
