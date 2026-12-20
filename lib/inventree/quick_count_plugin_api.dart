@@ -6,6 +6,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:inventree/api.dart";
+import "package:inventree/inventree/quick_count_placard_qr.dart";
 
 const String kShopfloorQuickCountPath = "plugin/shopfloorbarcode/quick-count/";
 const String kShopfloorReadPlacardPath =
@@ -67,6 +68,7 @@ class ReadPlacardResult {
     this.unmatchedPartIpn,
     this.error,
     this.rawText,
+    this.placardExtras = const QuickCountPlacardExtras(),
   });
 
   factory ReadPlacardResult.fromJson(Map<String, dynamic> json) {
@@ -89,6 +91,26 @@ class ReadPlacardResult {
       loc = json["stocklocation"] as Map<String, dynamic>;
     }
 
+    QuickCountPlacardExtras? extrasFromQrText;
+
+    final String? rawTextField = json["raw_text"]?.toString();
+
+    if (rawTextField != null && rawTextField.trim().isNotEmpty) {
+      final QuickCountPlacardQrFields? parsed =
+          parseQuickCountPlacardQr(rawTextField);
+
+      if (parsed != null) {
+        extrasFromQrText = QuickCountPlacardExtras(
+          countOf: parsed.countOf,
+          operation: parsed.operation,
+          dueDate: parsed.dueDate,
+        );
+      }
+    }
+
+    final QuickCountPlacardExtras extras =
+        quickCountPlacardExtrasFromReadPlacardJson(json).merge(extrasFromQrText);
+
     return ReadPlacardResult(
       partPk: part?["pk"] as int?,
       partName: part?["name"]?.toString(),
@@ -101,7 +123,8 @@ class ReadPlacardResult {
       qty: qty,
       unmatchedPartIpn: json["unmatched_part_ipn"]?.toString(),
       error: json["error"]?.toString(),
-      rawText: json["raw_text"]?.toString(),
+      rawText: rawTextField,
+      placardExtras: extras,
     );
   }
 
@@ -117,6 +140,7 @@ class ReadPlacardResult {
   final String? unmatchedPartIpn;
   final String? error;
   final String? rawText;
+  final QuickCountPlacardExtras placardExtras;
 }
 
 Future<ReadPlacardResult> postReadPlacard(
