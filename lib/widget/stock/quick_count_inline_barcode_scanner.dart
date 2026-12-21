@@ -15,12 +15,35 @@ import "package:inventree/inventree/quick_count_placard_scan_session.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/widget/snacks.dart";
 
+@visibleForTesting
+bool quickCountInlineBarcodeScannerSkipHardwareInit =
+    !kIsWeb && Platform.environment.containsKey("FLUTTER_TEST");
+
 bool _skipInlineScannerForTests() {
-  return !kIsWeb && Platform.environment.containsKey("FLUTTER_TEST");
+  return quickCountInlineBarcodeScannerSkipHardwareInit;
 }
 
 typedef QuickCountInlineScanResultHandler =
     Future<void> Function(QuickCountScanResult scan);
+
+typedef QuickCountInlineMobileScannerBuilder =
+    Widget Function(
+      BuildContext context, {
+      required MobileScannerController controller,
+      required Rect scanWindow,
+      required void Function(BarcodeCapture capture) onDetect,
+      required Widget Function(BuildContext, MobileScannerException)
+      errorBuilder,
+      WidgetBuilder? placeholderBuilder,
+    });
+
+@visibleForTesting
+typedef QuickCountInlineScannerControllerFactory =
+    MobileScannerController Function();
+
+@visibleForTesting
+QuickCountInlineScannerControllerFactory?
+quickCountInlineScannerControllerFactory;
 
 /// Inline live barcode / placard QR preview for the Count tab (barcode scan mode).
 class QuickCountInlineBarcodeScannerPanel extends StatefulWidget {
@@ -31,6 +54,7 @@ class QuickCountInlineBarcodeScannerPanel extends StatefulWidget {
     required this.onScanResult,
     required this.onOpenFullScreen,
     this.resumeScanNonce = 0,
+    @visibleForTesting this.mobileScannerBuilder,
   });
 
   /// False when another tab is selected, camera snap mode is active, or lifecycle paused.
@@ -42,6 +66,9 @@ class QuickCountInlineBarcodeScannerPanel extends StatefulWidget {
   /// Increment to request resuming detection after a successful scan.
   final int resumeScanNonce;
 
+  @visibleForTesting
+  final QuickCountInlineMobileScannerBuilder? mobileScannerBuilder;
+
   @override
   State<QuickCountInlineBarcodeScannerPanel> createState() =>
       _QuickCountInlineBarcodeScannerPanelState();
@@ -52,10 +79,9 @@ class _QuickCountInlineBarcodeScannerPanelState
     with WidgetsBindingObserver, RouteAware {
   MobileScannerController? _controller;
   late QuickCountPlacardBarcodeScanSession _session;
-  bool _initializing = true;
-  String? _initError;
   bool _routeSubscribed = false;
   int _lastResumeNonce = 0;
+  bool _restartingScanner = false;
 
   @override
   void initState() {
@@ -71,12 +97,8 @@ class _QuickCountInlineBarcodeScannerPanelState
       },
     );
 
-    if (_skipInlineScannerForTests()) {
-      _initializing = false;
-    } else if (widget.active) {
-      _startScanner();
-    } else {
-      _initializing = false;
+    if (!_skipInlineScannerForTests() && widget.active) {
+      unawaited(_startScanner());
     }
   }
 
@@ -112,20 +134,20 @@ class _QuickCountInlineBarcodeScannerPanelState
       _lastResumeNonce = widget.resumeScanNonce;
       _session.resume();
       if (widget.active) {
-        unawaited(_controller?.start());
+        unawaited(_resumeDetectionIfAttached());
       }
     }
   }
 
   @override
   void didPushNext() {
-    unawaited(_controller?.stop());
+    unawaited(_pauseDetection());
   }
 
   @override
   void didPopNext() {
     if (widget.active) {
-      unawaited(_controller?.start());
+      unawaited(_resumeDetectionIfAttached());
     }
   }
 
@@ -136,63 +158,105 @@ class _QuickCountInlineBarcodeScannerPanelState
     }
 
     if (state == AppLifecycleState.resumed) {
-      unawaited(_controller?.start());
+      unawaited(_resumeDetectionIfAttached());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
-      unawaited(_controller?.stop());
+      unawaited(_pauseDetection());
     }
   }
 
-  Future<void> _startScanner() async {
-    if (_skipInlineScannerForTests()) {
+  Future<void> _pauseDetection() async {
+    final MobileScannerController? controller = _controller;
+    if (controller == null) {
       return;
     }
 
-    setState(() {
-      _initializing = true;
-      _initError = null;
-    });
+    try {
+      await controller.stop();
+    } catch (_) {}
+  }
+
+  Future<void> _resumeDetectionIfAttached() async {
+    final MobileScannerController? controller = _controller;
+    if (controller == null || _session.paused || !widget.active) {
+      return;
+    }
 
     try {
-      await _controller?.dispose();
-      _controller = MobileScannerController(
-        autoZoom: false,
-        detectionSpeed: DetectionSpeed.normal,
-        detectionTimeoutMs: 500,
-        cameraResolution: const Size(1920, 1080),
-        returnImage: true,
-      );
-      if (widget.active && !_session.paused) {
-        await _controller!.start();
+      if (!controller.value.isRunning) {
+        await controller.start();
       }
-    } catch (e) {
-      _initError = e.toString();
-      await _controller?.dispose();
-      _controller = null;
+    } catch (_) {}
+  }
+
+  Future<void> _startScanner() async {
+    if (_skipInlineScannerForTests() || !widget.active) {
+      return;
     }
+
+    if (_restartingScanner) {
+      return;
+    }
+
+    _restartingScanner = true;
+    final MobileScannerController? existing = _controller;
 
     if (mounted) {
       setState(() {
-        _initializing = false;
+        _controller = null;
       });
     }
+
+    try {
+      await existing?.stop();
+    } catch (_) {}
+    await existing?.dispose();
+
+    if (!mounted || !widget.active) {
+      _restartingScanner = false;
+      return;
+    }
+
+    final MobileScannerController next =
+        quickCountInlineScannerControllerFactory?.call() ??
+        MobileScannerController(
+          autoZoom: false,
+          detectionSpeed: DetectionSpeed.normal,
+          detectionTimeoutMs: 500,
+          cameraResolution: const Size(1920, 1080),
+          returnImage: true,
+        );
+
+    if (mounted) {
+      setState(() {
+        _controller = next;
+      });
+    } else {
+      await next.dispose();
+    }
+
+    _restartingScanner = false;
   }
 
   Future<void> _stopScanner() async {
-    await _controller?.stop();
-    await _controller?.dispose();
+    final MobileScannerController? existing = _controller;
     _controller = null;
     _session.pause();
 
+    if (existing != null) {
+      try {
+        await existing.stop();
+      } catch (_) {}
+      await existing.dispose();
+    }
+
     if (mounted) {
-      setState(() {
-        _initializing = false;
-      });
+      setState(() {});
     }
   }
 
   Future<void> _onPlacardResolved(QuickCountScanResult result) async {
-    await _controller?.stop();
+    await _pauseDetection();
     barcodeSuccessTone();
     await widget.onScanResult(result);
   }
@@ -201,8 +265,8 @@ class _QuickCountInlineBarcodeScannerPanelState
     barcodeFailureTone();
     showSnackIcon(L10().quickCountPlacardFailed, success: false);
 
-    if (widget.active && _controller != null) {
-      await _controller!.start();
+    if (widget.active) {
+      await _resumeDetectionIfAttached();
     }
   }
 
@@ -228,6 +292,66 @@ class _QuickCountInlineBarcodeScannerPanelState
     return text;
   }
 
+  Widget _scannerError(BuildContext context, MobileScannerException error) {
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                L10().quickCountCameraUnavailable,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: widget.busy ? null : () => unawaited(_startScanner()),
+                icon: const Icon(TablerIcons.refresh),
+                label: Text(L10().refresh),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileScanner({
+    required BuildContext context,
+    required MobileScannerController scannerController,
+    required Rect window,
+  }) {
+    final QuickCountInlineMobileScannerBuilder? builder =
+        widget.mobileScannerBuilder;
+
+    if (builder != null) {
+      return builder(
+        context,
+        controller: scannerController,
+        scanWindow: window,
+        onDetect: _onDetect,
+        errorBuilder: _scannerError,
+        placeholderBuilder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    return MobileScanner(
+      controller: scannerController,
+      scanWindow: window,
+      onDetect: _onDetect,
+      useAppLifecycleState: false,
+      errorBuilder: _scannerError,
+      placeholderBuilder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -235,7 +359,9 @@ class _QuickCountInlineBarcodeScannerPanelState
       inventreeRouteObserver.unsubscribe(this);
     }
     _session.dispose();
-    _controller?.dispose();
+    final MobileScannerController? controller = _controller;
+    _controller = null;
+    unawaited(controller?.dispose());
     super.dispose();
   }
 
@@ -263,7 +389,7 @@ class _QuickCountInlineBarcodeScannerPanelState
                       ? null
                       : () {
                           _session.resume();
-                          unawaited(_controller?.start());
+                          unawaited(_resumeDetectionIfAttached());
                           setState(() {});
                         },
                   child: Text(L10().quickCountBarcodeScanNext),
@@ -284,14 +410,7 @@ class _QuickCountInlineBarcodeScannerPanelState
   }
 
   Widget _buildPreviewBody(BuildContext context) {
-    if (_initializing) {
-      return const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (_initError != null || _controller == null || !widget.active) {
+    if (_skipInlineScannerForTests() || !widget.active || _controller == null) {
       return SizedBox(
         height: 200,
         child: ColoredBox(
@@ -300,9 +419,7 @@ class _QuickCountInlineBarcodeScannerPanelState
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                _initError != null
-                    ? L10().quickCountCameraUnavailable
-                    : L10().quickCountBarcodeScanDetail,
+                L10().quickCountBarcodeScanDetail,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -324,10 +441,10 @@ class _QuickCountInlineBarcodeScannerPanelState
           return Stack(
             fit: StackFit.expand,
             children: [
-              MobileScanner(
-                controller: scannerController,
-                scanWindow: window,
-                onDetect: _onDetect,
+              _buildMobileScanner(
+                context: context,
+                scannerController: scannerController,
+                window: window,
               ),
               Positioned.fill(
                 child: _session.paused
@@ -337,7 +454,7 @@ class _QuickCountInlineBarcodeScannerPanelState
                             ? null
                             : () {
                                 _session.resume();
-                                unawaited(_controller?.start());
+                                unawaited(_resumeDetectionIfAttached());
                                 setState(() {});
                               },
                         child: Container(
