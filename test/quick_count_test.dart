@@ -171,14 +171,8 @@ void main() {
 
   group("Quick Count MO autofill guards", () {
     test("part autofill only when part empty", () {
-      expect(
-        quickCountShouldApplyMoAutofillPart(currentPartPk: null),
-        isTrue,
-      );
-      expect(
-        quickCountShouldApplyMoAutofillPart(currentPartPk: 42),
-        isFalse,
-      );
+      expect(quickCountShouldApplyMoAutofillPart(currentPartPk: null), isTrue);
+      expect(quickCountShouldApplyMoAutofillPart(currentPartPk: 42), isFalse);
     });
 
     test("quantity autofill respects manual edit and default", () {

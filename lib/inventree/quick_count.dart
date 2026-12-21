@@ -351,9 +351,7 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     moLookupAutofill = false;
   }
 
-  if (resolvedOrderRef.isEmpty &&
-      partPk == null &&
-      unmatchedPartIpn == null) {
+  if (resolvedOrderRef.isEmpty && partPk == null && unmatchedPartIpn == null) {
     return null;
   }
 
