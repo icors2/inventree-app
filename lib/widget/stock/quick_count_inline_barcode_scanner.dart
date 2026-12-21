@@ -308,7 +308,9 @@ class _QuickCountInlineBarcodeScannerPanelState
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: widget.busy ? null : () => unawaited(_startScanner()),
+                onPressed: widget.busy
+                    ? null
+                    : () => unawaited(_startScanner()),
                 icon: const Icon(TablerIcons.refresh),
                 label: Text(L10().refresh),
               ),
@@ -334,9 +336,8 @@ class _QuickCountInlineBarcodeScannerPanelState
         scanWindow: window,
         onDetect: _onDetect,
         errorBuilder: _scannerError,
-        placeholderBuilder: (context) => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        placeholderBuilder: (context) =>
+            const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -346,9 +347,8 @@ class _QuickCountInlineBarcodeScannerPanelState
       onDetect: _onDetect,
       useAppLifecycleState: false,
       errorBuilder: _scannerError,
-      placeholderBuilder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      placeholderBuilder: (context) =>
+          const Center(child: CircularProgressIndicator()),
     );
   }
 

@@ -15,50 +15,51 @@ void main() {
     quickCountInlineScannerControllerFactory = null;
   });
 
-  testWidgets("mounts scanner preview without calling start before attachment", (
-    WidgetTester tester,
-  ) async {
-    final List<String> lifecycle = <String>[];
-    late MobileScannerController injected;
+  testWidgets(
+    "mounts scanner preview without calling start before attachment",
+    (WidgetTester tester) async {
+      final List<String> lifecycle = <String>[];
+      late MobileScannerController injected;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: QuickCountInlineBarcodeScannerPanel(
-            active: true,
-            busy: false,
-            onScanResult: (_) async {},
-            onOpenFullScreen: () {},
-            mobileScannerBuilder:
-                (
-                  context, {
-                  required controller,
-                  required scanWindow,
-                  required onDetect,
-                  required errorBuilder,
-                  placeholderBuilder,
-                }) {
-                  injected = controller;
-                  lifecycle.add("builder");
-                  if (controller.value.isRunning) {
-                    lifecycle.add("running_before_build");
-                  }
-                  return const SizedBox(key: Key("inline_scanner_preview"));
-                },
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: QuickCountInlineBarcodeScannerPanel(
+              active: true,
+              busy: false,
+              onScanResult: (_) async {},
+              onOpenFullScreen: () {},
+              mobileScannerBuilder:
+                  (
+                    context, {
+                    required controller,
+                    required scanWindow,
+                    required onDetect,
+                    required errorBuilder,
+                    placeholderBuilder,
+                  }) {
+                    injected = controller;
+                    lifecycle.add("builder");
+                    if (controller.value.isRunning) {
+                      lifecycle.add("running_before_build");
+                    }
+                    return const SizedBox(key: Key("inline_scanner_preview"));
+                  },
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.pump();
+      await tester.pump();
 
-    expect(find.byKey(const Key("inline_scanner_preview")), findsOneWidget);
-    expect(lifecycle, contains("builder"));
-    expect(lifecycle, isNot(contains("running_before_build")));
-    expect(injected.value.isRunning, isFalse);
+      expect(find.byKey(const Key("inline_scanner_preview")), findsOneWidget);
+      expect(lifecycle, contains("builder"));
+      expect(lifecycle, isNot(contains("running_before_build")));
+      expect(injected.value.isRunning, isFalse);
 
-    await injected.dispose();
-  });
+      await injected.dispose();
+    },
+  );
 
   testWidgets("pauses detection on route overlay and resumes after pop", (
     WidgetTester tester,
@@ -118,7 +119,8 @@ void main() {
     WidgetTester tester,
   ) async {
     int buildCount = 0;
-    final List<MobileScannerController> controllers = <MobileScannerController>[];
+    final List<MobileScannerController> controllers =
+        <MobileScannerController>[];
 
     await tester.pumpWidget(
       MaterialApp(
