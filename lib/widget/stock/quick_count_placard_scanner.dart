@@ -11,12 +11,11 @@ import "package:inventree/barcode/scan_selection.dart";
 import "package:inventree/barcode/tones.dart";
 import "package:inventree/inventree/quick_count.dart";
 import "package:inventree/inventree/quick_count_placard_qr.dart";
+import "package:inventree/inventree/quick_count_placard_scan_session.dart"
+    show kQuickCountPlacardGatherDuration;
 import "package:inventree/l10.dart";
 import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/snacks.dart";
-
-/// How long to keep collecting barcodes before resolving a placard scan.
-const Duration kQuickCountPlacardGatherDuration = Duration(milliseconds: 1400);
 
 enum QuickCountCameraScanMode {
   /// Collect multiple barcodes, resolve part + MO/SO.

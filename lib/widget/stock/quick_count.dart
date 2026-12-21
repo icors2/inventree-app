@@ -35,15 +35,31 @@ class _QuickCountPageState extends State<QuickCountPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   QuickCountFindHandoff? _findHandoff;
+  bool _countTabActive = true;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _countTabActive = _tabController.index == 0;
+    _tabController.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    final bool active = _tabController.index == 0;
+
+    if (active == _countTabActive) {
+      return;
+    }
+
+    setState(() {
+      _countTabActive = active;
+    });
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     super.dispose();
   }
@@ -83,6 +99,7 @@ class _QuickCountPageState extends State<QuickCountPage>
           controller: _tabController,
           children: [
             QuickCountWorkbenchPage(
+              countTabActive: _countTabActive,
               findHandoff: _findHandoff,
               onFindHandoffApplied: () {
                 WidgetsBinding.instance.addPostFrameCallback((_) {

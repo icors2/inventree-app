@@ -1169,6 +1169,8 @@
   "@quickCountBarcodeScanPlacard": {},
   "quickCountBarcodeScanDetail": "Scan structured placard QR, part barcode, location, or MO/SO",
   "@quickCountBarcodeScanDetail": {},
+  "quickCountBarcodeScanNext": "Scan next",
+  "@quickCountBarcodeScanNext": {},
 
   "quickCountMoFallback": "No (or not enough) stock for that MO/SO; quantity was taken from other items at this location (Kanban / mixed bin).",
   "@quickCountMoFallback": {},

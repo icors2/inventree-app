@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:io";
 
 import "package:flutter/material.dart";
@@ -24,6 +25,7 @@ import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/snacks.dart";
 import "package:inventree/widget/stock/location_list.dart";
 import "package:inventree/widget/stock/quick_count_form_helpers.dart";
+import "package:inventree/widget/stock/quick_count_inline_barcode_scanner.dart";
 import "package:inventree/widget/stock/quick_count_placard_scanner.dart";
 import "package:inventree/widget/stock/quick_count_snap_panel.dart";
 import "package:inventree/widget/system_ui.dart"
@@ -54,10 +56,12 @@ class QuickCountFindHandoff {
 class QuickCountWorkbenchPage extends StatefulWidget {
   const QuickCountWorkbenchPage({
     super.key,
+    this.countTabActive = true,
     this.findHandoff,
     this.onFindHandoffApplied,
   });
 
+  final bool countTabActive;
   final QuickCountFindHandoff? findHandoff;
   final VoidCallback? onFindHandoffApplied;
 
@@ -100,6 +104,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
   bool _missingQuantityWarning = false;
   bool _manualPartBusy = false;
   QuickCountPrimaryScanMode _primaryScanMode = QuickCountPrimaryScanMode.camera;
+  int _inlineScanResumeNonce = 0;
 
   @override
   void initState() {
@@ -294,16 +299,26 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     return missing;
   }
 
-  void _applyManualPartLookup(QuickCountManualPartLookup lookup) {
+  Future<void> _applyManualPartLookup(QuickCountManualPartLookup lookup) async {
     if (lookup.unmatchedPartIpn != null &&
         lookup.unmatchedPartIpn!.isNotEmpty) {
       _applyUnmatchedPartIpn(lookup.unmatchedPartIpn!.trim());
     } else if (lookup.partPk != null) {
+      String partLabel = lookup.partLabel;
+
+      if (quickCountPartDisplayLabelNeedsResolve(partLabel)) {
+        partLabel = await resolveQuickCountPartDisplayLabel(
+          partPk: lookup.partPk,
+        );
+      }
+
+      if (!mounted) {
+        return;
+      }
+
       setState(() {
         _partPk = lookup.partPk;
-        _partLabel = lookup.partLabel.isNotEmpty
-            ? lookup.partLabel
-            : "#${lookup.partPk}";
+        _partLabel = partLabel;
         _unmatchedPartIpn = null;
         _scanError = null;
         _missingPartWarning = false;
@@ -345,7 +360,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       }
 
       if (lookup != null) {
-        _applyManualPartLookup(lookup);
+        await _applyManualPartLookup(lookup);
       } else {
         showSnackIcon(L10().quickCountFindNoMatchingParts, success: false);
       }
@@ -364,12 +379,12 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     await scanBarcode(
       context,
       handler: _QuickCountPartBarcodeHandler(
-        onResolved: (QuickCountManualPartLookup lookup) {
+        onResolved: (QuickCountManualPartLookup lookup) async {
           if (!mounted) {
             return;
           }
 
-          _applyManualPartLookup(lookup);
+          await _applyManualPartLookup(lookup);
         },
       ),
     );
@@ -692,18 +707,17 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     );
   }
 
-  Future<void> _liveBarcodeFallback() async {
-    final QuickCountScanResult? scan = await Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(arguments: inventreeFullBleedRouteMarker),
-        builder: (context) => const QuickCountCameraScannerPage(),
-      ),
-    );
+  Future<String> _resolvedPartLabelForScan(QuickCountScanResult scan) async {
+    String partLabel = scan.partName.trim();
 
-    if (scan == null || !mounted) {
-      return;
+    if (quickCountPartDisplayLabelNeedsResolve(partLabel)) {
+      partLabel = await resolveQuickCountPartDisplayLabel(partPk: scan.partPk);
     }
 
+    return partLabel;
+  }
+
+  Future<void> _applyPlacardScanResult(QuickCountScanResult scan) async {
     final bool onlyEmpty = _onlyFillEmptyPlacardFields;
 
     if (scan.unmatchedPartIpn != null &&
@@ -711,13 +725,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         (!onlyEmpty || _partPk == null)) {
       _applyUnmatchedPartIpn(scan.unmatchedPartIpn!.trim());
     } else if (scan.partPk != null && (!onlyEmpty || _partPk == null)) {
-      String partLabel = scan.partName.trim();
-
-      if (partLabel.isEmpty) {
-        partLabel = await resolveQuickCountPartDisplayLabel(
-          partPk: scan.partPk,
-        );
-      }
+      final String partLabel = await _resolvedPartLabelForScan(scan);
 
       if (!mounted) {
         return;
@@ -730,6 +738,10 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         _missingPartWarning = false;
       });
       _syncManualPartField();
+    }
+
+    if (!mounted) {
+      return;
     }
 
     setState(() {
@@ -750,18 +762,37 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _placardExtras = scan.placardExtras;
     });
 
-    if (_partLabel.isEmpty && _partPk != null && mounted) {
+    if (quickCountPartDisplayLabelNeedsResolve(_partLabel) &&
+        _partPk != null &&
+        mounted) {
       final String fetched = await resolveQuickCountPartDisplayLabel(
         partPk: _partPk,
       );
 
-      if (mounted && fetched.isNotEmpty) {
+      if (mounted &&
+          fetched.isNotEmpty &&
+          !quickCountPartDisplayLabelNeedsResolve(fetched)) {
         setState(() {
           _partLabel = fetched;
         });
         _syncManualPartField();
       }
     }
+  }
+
+  Future<void> _liveBarcodeFallback() async {
+    final QuickCountScanResult? scan = await Navigator.of(context).push(
+      MaterialPageRoute(
+        settings: const RouteSettings(arguments: inventreeFullBleedRouteMarker),
+        builder: (context) => const QuickCountCameraScannerPage(),
+      ),
+    );
+
+    if (scan == null || !mounted) {
+      return;
+    }
+
+    await _applyPlacardScanResult(scan);
   }
 
   Future<void> _scanLocation() async {
@@ -977,6 +1008,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
       _systemQtyHint = null;
       _snapExpect = QuickCountReadPlacardExpect.placard;
       _clearPlacardMissingWarnings();
+      _inlineScanResumeNonce++;
     });
   }
 
@@ -1099,43 +1131,14 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
             onSnapComplete: (file, w, h) => _onSnapComplete(file, w, h),
           )
         else
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Material(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 32,
-                    horizontal: 16,
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        TablerIcons.scan,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        L10().quickCountBarcodeScanDetail,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _snapping || _committing
-                    ? null
-                    : _liveBarcodeFallback,
-                icon: const Icon(TablerIcons.barcode),
-                label: Text(L10().quickCountBarcodeScanPlacard),
-              ),
-            ],
+          QuickCountInlineBarcodeScannerPanel(
+            active:
+                widget.countTabActive &&
+                _primaryScanMode == QuickCountPrimaryScanMode.barcode,
+            busy: _snapping || _committing,
+            resumeScanNonce: _inlineScanResumeNonce,
+            onScanResult: _applyPlacardScanResult,
+            onOpenFullScreen: _liveBarcodeFallback,
           ),
         const SizedBox(height: 16),
         TextField(

@@ -283,12 +283,6 @@ QuickCountManualPartLookup? quickCountManualPartLookupFromBarcode(
       Map<String, dynamic>.from(part),
     );
     label = quickCountPartPrimaryLabel(fields.ipn ?? "", fields.name ?? "");
-
-    if (label.isEmpty) {
-      label = "#$pk";
-    }
-  } else {
-    label = "#$pk";
   }
 
   return QuickCountManualPartLookup(partPk: pk, partLabel: label);
@@ -327,6 +321,29 @@ QuickCountPlacardMissingFields quickCountPlacardMissingFields({
   );
 }
 
+Future<QuickCountManualPartLookup> _quickCountEnrichManualPartLookup(
+  QuickCountManualPartLookup lookup,
+) async {
+  if (lookup.partPk == null ||
+      !quickCountPartDisplayLabelNeedsResolve(lookup.partLabel)) {
+    return lookup;
+  }
+
+  final String fetched = await resolveQuickCountPartDisplayLabel(
+    partPk: lookup.partPk,
+  );
+
+  if (fetched.isEmpty || quickCountPartDisplayLabelNeedsResolve(fetched)) {
+    return lookup;
+  }
+
+  return QuickCountManualPartLookup(
+    partPk: lookup.partPk,
+    partLabel: fetched,
+    unmatchedPartIpn: lookup.unmatchedPartIpn,
+  );
+}
+
 Future<QuickCountManualPartLookup?> resolveQuickCountManualPart(
   String raw,
 ) async {
@@ -343,7 +360,7 @@ Future<QuickCountManualPartLookup?> resolveQuickCountManualPart(
         quickCountManualPartLookupFromBarcode(barcodeData);
 
     if (fromBarcode != null) {
-      return fromBarcode;
+      return _quickCountEnrichManualPartLookup(fromBarcode);
     }
   }
 
@@ -361,9 +378,8 @@ Future<QuickCountManualPartLookup?> resolveQuickCountManualPart(
           ? row.partIpn.trim()
           : row.partName.trim();
 
-      return QuickCountManualPartLookup(
-        partPk: row.partPk,
-        partLabel: label.isNotEmpty ? label : "#${row.partPk}",
+      return _quickCountEnrichManualPartLookup(
+        QuickCountManualPartLookup(partPk: row.partPk, partLabel: label),
       );
     }
   }
