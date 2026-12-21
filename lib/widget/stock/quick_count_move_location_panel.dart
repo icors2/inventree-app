@@ -1,5 +1,3 @@
-import "dart:io";
-
 import "package:flutter/material.dart";
 import "package:flutter_tabler_icons/flutter_tabler_icons.dart";
 
@@ -13,13 +11,16 @@ import "package:inventree/inventree/stock.dart";
 import "package:inventree/l10.dart";
 import "package:inventree/widget/progress.dart";
 import "package:inventree/widget/stock/location_list.dart";
+import "package:inventree/widget/stock/quick_count_inline_barcode_scanner.dart";
 import "package:inventree/widget/system_ui.dart";
-import "package:inventree/widget/stock/quick_count_snap_panel.dart";
 
 enum _MoveStep { source, destination, confirm, success }
 
 class QuickCountMoveLocationPanel extends StatefulWidget {
-  const QuickCountMoveLocationPanel({super.key});
+  const QuickCountMoveLocationPanel({super.key, this.moveTabActive = false});
+
+  /// True when the Move Location tab is selected in [QuickCountPage].
+  final bool moveTabActive;
 
   @override
   State<QuickCountMoveLocationPanel> createState() =>
@@ -35,11 +36,7 @@ class _QuickCountMoveLocationPanelState
   String _destinationLabel = "";
   String? _sourceScanError;
   String? _destinationScanError;
-  String? _scanError;
-  bool _snapping = false;
-  File? _snapPreviewFile;
-  QuickCountReadPlacardExpect _snapExpect =
-      QuickCountReadPlacardExpect.location;
+  int _inlineScanResumeNonce = 0;
 
   QuickCountMoveLocationPreview? _preview;
   bool _previewLoading = false;
@@ -49,6 +46,11 @@ class _QuickCountMoveLocationPanelState
 
   bool get _showScanner =>
       _step == _MoveStep.source || _step == _MoveStep.destination;
+
+  bool get _scanningForSource => _step == _MoveStep.source;
+
+  bool get _inlineScannerActive =>
+      widget.moveTabActive && _showScanner && !_committing;
 
   bool get _confirmReady =>
       _step == _MoveStep.confirm &&
@@ -62,10 +64,8 @@ class _QuickCountMoveLocationPanelState
       _sourcePk = pk;
       _sourceLabel = label;
       _sourceScanError = null;
-      _scanError = null;
       _step = _MoveStep.destination;
-      _snapPreviewFile = null;
-      _snapExpect = QuickCountReadPlacardExpect.location;
+      _inlineScanResumeNonce++;
     });
   }
 
@@ -74,9 +74,8 @@ class _QuickCountMoveLocationPanelState
       _destinationPk = pk;
       _destinationLabel = label;
       _destinationScanError = null;
-      _scanError = null;
       _step = _MoveStep.confirm;
-      _snapPreviewFile = null;
+      _inlineScanResumeNonce++;
     });
 
     _loadPreview();
@@ -138,11 +137,10 @@ class _QuickCountMoveLocationPanelState
       _destinationLabel = "";
       _sourceScanError = null;
       _destinationScanError = null;
-      _scanError = null;
       _preview = null;
       _previewError = null;
       _result = null;
-      _snapPreviewFile = null;
+      _inlineScanResumeNonce++;
     });
   }
 
@@ -198,28 +196,45 @@ class _QuickCountMoveLocationPanelState
     }
   }
 
+  _MoveLocationBarcodeHandler _barcodeHandler({
+    required bool forSource,
+    bool closeScannerOnMatch = false,
+  }) {
+    return _MoveLocationBarcodeHandler(
+      closeScannerOnMatch: closeScannerOnMatch,
+      onResolved: (pk, label) {
+        if (forSource) {
+          _applySource(pk, label);
+        } else {
+          _applyDestination(pk, label);
+        }
+      },
+      onError: (message) {
+        setState(() {
+          if (forSource) {
+            _sourceScanError = message;
+          } else {
+            _destinationScanError = message;
+          }
+        });
+      },
+    );
+  }
+
   Future<void> _scanLocation({required bool forSource}) async {
     await scanBarcode(
       context,
-      handler: _MoveLocationBarcodeHandler(
-        onResolved: (pk, label) {
-          if (forSource) {
-            _applySource(pk, label);
-          } else {
-            _applyDestination(pk, label);
-          }
-        },
-        onError: (message) {
-          setState(() {
-            if (forSource) {
-              _sourceScanError = message;
-            } else {
-              _destinationScanError = message;
-            }
-          });
-        },
-      ),
+      handler: _barcodeHandler(forSource: forSource, closeScannerOnMatch: true),
     );
+  }
+
+  Future<void> _onInlineLocationBarcode(String barcode) async {
+    final bool forSource = _scanningForSource;
+    final _MoveLocationBarcodeHandler handler = _barcodeHandler(
+      forSource: forSource,
+    );
+
+    await handler.processBarcode(barcode);
   }
 
   Future<void> _pickLocation({required bool forSource}) async {
@@ -247,53 +262,6 @@ class _QuickCountMoveLocationPanelState
       _applySource(picked.pk, picked.pathstring);
     } else {
       _applyDestination(picked.pk, picked.pathstring);
-    }
-  }
-
-  Future<void> _onSnapComplete(File upload, int width, int height) async {
-    setState(() {
-      _snapping = true;
-      _snapPreviewFile = upload;
-    });
-
-    showLoadingOverlay();
-
-    try {
-      setQuickCountSnapClientMeta({
-        "uploadWidth": width,
-        "uploadHeight": height,
-      });
-
-      final ReadPlacardResult result = await postReadPlacard(
-        upload,
-        expect: QuickCountReadPlacardExpect.location,
-      );
-
-      if (result.error != null && result.error!.isNotEmpty) {
-        setState(() {
-          _scanError = result.error;
-        });
-      }
-
-      if (result.locationPk != null && result.locationPk! > 0) {
-        final String label = result.locationName ?? "#${result.locationPk}";
-
-        if (_step == _MoveStep.source) {
-          _applySource(result.locationPk!, label);
-        } else if (_step == _MoveStep.destination) {
-          _applyDestination(result.locationPk!, label);
-        }
-
-        barcodeSuccessTone();
-      }
-    } finally {
-      hideLoadingOverlay();
-
-      if (mounted) {
-        setState(() {
-          _snapping = false;
-        });
-      }
     }
   }
 
@@ -329,13 +297,6 @@ class _QuickCountMoveLocationPanelState
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(TablerIcons.camera),
-                  tooltip: L10().quickCountSnapLocation,
-                  onPressed: () => setState(() {
-                    _snapExpect = QuickCountReadPlacardExpect.location;
-                  }),
-                ),
-                IconButton(
                   icon: const Icon(TablerIcons.barcode),
                   tooltip: L10().barcodeScanLocation,
                   onPressed: () => _scanLocation(forSource: forSource),
@@ -364,21 +325,14 @@ class _QuickCountMoveLocationPanelState
         ),
         const SizedBox(height: 12),
         if (_showScanner) ...[
-          if (_scanError != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                _scanError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          QuickCountSnapPanel(
-            expect: _snapExpect,
-            busy: _snapping || _committing,
-            previewFile: _snapPreviewFile,
-            onlyFillEmptyRetake: false,
-            onRetake: () => setState(() => _snapPreviewFile = null),
-            onSnapComplete: _onSnapComplete,
+          QuickCountInlineBarcodeScannerPanel(
+            active: _inlineScannerActive,
+            busy: _committing,
+            purpose: QuickCountInlineBarcodeScannerPurpose.location,
+            resumeScanNonce: _inlineScanResumeNonce,
+            onLocationBarcode: _onInlineLocationBarcode,
+            onOpenFullScreen: () =>
+                _scanLocation(forSource: _scanningForSource),
           ),
           const SizedBox(height: 12),
         ],
@@ -527,10 +481,12 @@ class _MoveLocationBarcodeHandler extends BarcodeScanStockLocationHandler {
   _MoveLocationBarcodeHandler({
     required this.onResolved,
     required this.onError,
+    this.closeScannerOnMatch = true,
   });
 
   final void Function(int pk, String label) onResolved;
   final void Function(String message) onError;
+  final bool closeScannerOnMatch;
 
   @override
   Future<bool> onLocationScanned(int locationId) async {
@@ -540,7 +496,7 @@ class _MoveLocationBarcodeHandler extends BarcodeScanStockLocationHandler {
       barcodeSuccessTone();
       onResolved(locationId, loc.pathstring);
 
-      return true;
+      return closeScannerOnMatch;
     }
 
     onError(L10().quickCountMoveLocationNotFound);
