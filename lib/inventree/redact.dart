@@ -18,6 +18,8 @@ const List<String> SENSITIVE_HEADERS = [
   "cookie",
   "set-cookie",
   "x-csrftoken",
+  "cf-access-client-id",
+  "cf-access-client-secret",
 ];
 
 // Any map key containing one of these values is treated as a credential

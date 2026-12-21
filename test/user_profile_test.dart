@@ -87,6 +87,51 @@ void main() {
       expect(result, equals(true));
     });
 
+    test("Cloudflare Access credentials persist", () async {
+      final profiles = await UserProfileDBManager().getAllProfiles();
+      expect(profiles.length, greaterThan(0));
+
+      final UserProfile profile = profiles.first;
+      profile.cfAccessClientId = "  example-client-id.access  ";
+      profile.cfAccessClientSecret = "  example-client-secret  ";
+
+      expect(await UserProfileDBManager().updateProfile(profile), isTrue);
+
+      final UserProfile? reloaded = await UserProfileDBManager()
+          .getProfileByKey(profile.key!);
+
+      expect(reloaded, isNotNull);
+      expect(
+        reloaded!.cfAccessClientId,
+        equals("  example-client-id.access  "),
+      );
+      expect(
+        reloaded.cfAccessClientSecret,
+        equals("  example-client-secret  "),
+      );
+
+      expect(
+        reloaded.cloudflareAccessHeaders,
+        equals({
+          "CF-Access-Client-Id": "example-client-id.access",
+          "CF-Access-Client-Secret": "example-client-secret",
+        }),
+      );
+    });
+
+    test("Cloudflare Access fields default from legacy JSON", () {
+      final UserProfile profile = UserProfile.fromJson(1, {
+        "name": "Legacy Profile",
+        "server": "https://inventory.example.com/",
+        "username": "",
+        "trustedCertificate": false,
+      }, false);
+
+      expect(profile.cfAccessClientId, equals(""));
+      expect(profile.cfAccessClientSecret, equals(""));
+      expect(profile.cloudflareAccessHeaders, isEmpty);
+    });
+
     test("Select Profile", () async {
       // Ensure that we can select a user profile
       final prf = await UserProfileDBManager().getSelectedProfile();

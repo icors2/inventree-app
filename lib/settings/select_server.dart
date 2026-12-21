@@ -344,9 +344,12 @@ class _ProfileEditState extends State<ProfileEditWidget> {
 
   String name = "";
   String server = "";
+  String cfAccessClientId = "";
+  String cfAccessClientSecret = "";
 
   bool? serverStatus;
   bool serverChecking = false;
+  bool _cfSecretObscured = true;
 
   @override
   Widget build(BuildContext context) {
@@ -365,12 +368,19 @@ class _ProfileEditState extends State<ProfileEditWidget> {
                 UserProfile? prf = widget.profile;
 
                 if (prf == null) {
-                  UserProfile profile = UserProfile(name: name, server: server);
+                  UserProfile profile = UserProfile(
+                    name: name,
+                    server: server,
+                    cfAccessClientId: cfAccessClientId,
+                    cfAccessClientSecret: cfAccessClientSecret,
+                  );
 
                   await UserProfileDBManager().addProfile(profile);
                 } else {
                   prf.name = name;
                   prf.server = server;
+                  prf.cfAccessClientId = cfAccessClientId;
+                  prf.cfAccessClientSecret = cfAccessClientSecret;
 
                   await UserProfileDBManager().updateProfile(prf);
                 }
@@ -465,6 +475,61 @@ class _ProfileEditState extends State<ProfileEditWidget> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
+                    L10().cfAccessServiceToken,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    L10().cfAccessServiceTokenDetail,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: L10().cfAccessClientId,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  initialValue: widget.profile?.cfAccessClientId ?? "",
+                  keyboardType: TextInputType.text,
+                  onSaved: (value) {
+                    cfAccessClientId = value?.trim() ?? "";
+                  },
+                ),
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: L10().cfAccessClientSecret,
+                    labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _cfSecretObscured
+                            ? TablerIcons.eye
+                            : TablerIcons.eye_off,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _cfSecretObscured = !_cfSecretObscured;
+                        });
+                      },
+                    ),
+                  ),
+                  initialValue: widget.profile?.cfAccessClientSecret ?? "",
+                  keyboardType: TextInputType.visiblePassword,
+                  obscureText: _cfSecretObscured,
+                  onSaved: (value) {
+                    cfAccessClientSecret = value?.trim() ?? "";
+                  },
+                ),
+                Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
                     L10().connectionCheckDetail,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -499,16 +564,20 @@ class _ProfileEditState extends State<ProfileEditWidget> {
 
                             formKey.currentState!.save();
 
-                            InvenTreeAPI().checkServer(server: server).then((
-                              result,
-                            ) {
-                              if (mounted) {
-                                setState(() {
-                                  serverStatus = result;
-                                  serverChecking = false;
+                            InvenTreeAPI()
+                                .checkServer(
+                                  server: server,
+                                  cfAccessClientId: cfAccessClientId,
+                                  cfAccessClientSecret: cfAccessClientSecret,
+                                )
+                                .then((result) {
+                                  if (mounted) {
+                                    setState(() {
+                                      serverStatus = result;
+                                      serverChecking = false;
+                                    });
+                                  }
                                 });
-                              }
-                            });
                           },
                   ),
                 ),

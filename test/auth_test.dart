@@ -482,6 +482,65 @@ void main() {
       expect(headers.containsKey(HttpHeaders.cookieHeader), equals(false));
       expect(headers.containsKey("X-CSRFToken"), equals(false));
       expect(headers.containsKey("Origin"), equals(false));
+      expect(headers.containsKey(UserProfile.cfAccessClientIdHeader), false);
+    });
+
+    test("Cloudflare Access headers when configured", () {
+      api.profile = UserProfile(
+        name: "Test",
+        server: server,
+        cfAccessClientId: " example-client-id.access ",
+        cfAccessClientSecret: " example-client-secret ",
+      );
+
+      final headers = api.defaultHeaders(url: "part/");
+
+      expect(
+        headers[UserProfile.cfAccessClientIdHeader],
+        equals("example-client-id.access"),
+      );
+      expect(
+        headers[UserProfile.cfAccessClientSecretHeader],
+        equals("example-client-secret"),
+      );
+    });
+
+    test("Cloudflare Access headers omitted when incomplete", () {
+      api.profile = UserProfile(
+        name: "Test",
+        server: server,
+        cfAccessClientId: "example-client-id.access",
+      );
+
+      final headers = api.defaultHeaders(url: "part/");
+
+      expect(headers.containsKey(UserProfile.cfAccessClientIdHeader), false);
+      expect(
+        headers.containsKey(UserProfile.cfAccessClientSecretHeader),
+        false,
+      );
+    });
+
+    test("Cloudflare Access headers omitted after profile switch", () {
+      api.profile = UserProfile(
+        name: "Test",
+        server: server,
+        cfAccessClientId: "example-client-id.access",
+        cfAccessClientSecret: "example-client-secret",
+      );
+
+      expect(
+        api
+            .defaultHeaders(url: "part/")
+            .containsKey(UserProfile.cfAccessClientIdHeader),
+        isTrue,
+      );
+
+      api.profile = UserProfile(name: "Other", server: server);
+
+      final headers = api.defaultHeaders(url: "part/");
+
+      expect(headers.containsKey(UserProfile.cfAccessClientIdHeader), false);
     });
   });
 
@@ -492,12 +551,16 @@ void main() {
         "set-cookie": "sessionid=abc",
         "X-CSRFToken": "xyz",
         "Authorization": "Token 123",
+        "CF-Access-Client-Id": "example-client-id.access",
+        "CF-Access-Client-Secret": "example-client-secret",
         "Accept": "application/json",
       });
 
       expect(result, isNot(contains("abc")));
       expect(result, isNot(contains("xyz")));
       expect(result, isNot(contains("123")));
+      expect(result, isNot(contains("example-client-id")));
+      expect(result, isNot(contains("example-client-secret")));
       expect(result, contains("application/json"));
     });
   });

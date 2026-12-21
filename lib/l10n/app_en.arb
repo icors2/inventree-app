@@ -465,6 +465,18 @@
   "connectionRefusedDetail": "Could not reach the server. Check that the address is correct and the server is running.",
   "@connectionRefusedDetail": {},
 
+  "cfAccessClientId": "CF-Access-Client-Id",
+  "@cfAccessClientId": {},
+
+  "cfAccessClientSecret": "CF-Access-Client-Secret",
+  "@cfAccessClientSecret": {},
+
+  "cfAccessServiceToken": "Cloudflare Access Service Token",
+  "@cfAccessServiceToken": {},
+
+  "cfAccessServiceTokenDetail": "Optional. Required only when your InvenTree server is protected by Cloudflare Access.",
+  "@cfAccessServiceTokenDetail": {},
+
   "count": "Count",
   "@count": {
     "description": "Count"
