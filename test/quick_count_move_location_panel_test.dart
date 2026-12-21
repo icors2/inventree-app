@@ -18,9 +18,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: QuickCountMoveLocationPanel(moveTabActive: true),
-        ),
+        home: Scaffold(body: QuickCountMoveLocationPanel(moveTabActive: true)),
       ),
     );
 
@@ -39,9 +37,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: QuickCountMoveLocationPanel(moveTabActive: false),
-        ),
+        home: Scaffold(body: QuickCountMoveLocationPanel(moveTabActive: false)),
       ),
     );
 
@@ -50,5 +46,4 @@ void main() {
     );
     expect(panel.active, isFalse);
   });
-
 }

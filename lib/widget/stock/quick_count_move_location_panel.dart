@@ -17,10 +17,7 @@ import "package:inventree/widget/system_ui.dart";
 enum _MoveStep { source, destination, confirm, success }
 
 class QuickCountMoveLocationPanel extends StatefulWidget {
-  const QuickCountMoveLocationPanel({
-    super.key,
-    this.moveTabActive = false,
-  });
+  const QuickCountMoveLocationPanel({super.key, this.moveTabActive = false});
 
   /// True when the Move Location tab is selected in [QuickCountPage].
   final bool moveTabActive;
