@@ -175,6 +175,8 @@ class InvenTreeAppState extends State<StatefulWidget> {
     // Remove API tokens stored by earlier (token authentication) versions of the app
     await UserProfileDBManager().migrateLegacyTokens();
 
+    await UserProfileDBManager().migrateCloudflareAccessFields();
+
     // Discard stored sessions which no longer belong to a profile (e.g. after a reinstall)
     await UserProfileDBManager().removeOrphanedSessions();
 

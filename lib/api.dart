@@ -731,7 +731,59 @@ class InvenTreeAPI {
    * Check that the remote server is available.
    * Ping the api/ endpoint, which does not require user authentication
    */
-  Future<bool> checkServer({String? server}) async {
+  String? _accessHeadersServerBase;
+  String _accessHeadersClientId = "";
+  String _accessHeadersClientSecret = "";
+
+  void _clearAccessHeaderContext() {
+    _accessHeadersServerBase = null;
+    _accessHeadersClientId = "";
+    _accessHeadersClientSecret = "";
+  }
+
+  /*
+   * True when [uri] points at the given InvenTree server base address
+   * (scheme, host, and port).
+   */
+  bool _uriMatchesServerBase(Uri uri, String serverBase) {
+    if (serverBase.isEmpty) {
+      return false;
+    }
+
+    final Uri? server = Uri.tryParse(serverBase);
+
+    if (server == null || server.host.isEmpty) {
+      return false;
+    }
+
+    return uri.host.toLowerCase() == server.host.toLowerCase() &&
+        uri.scheme == server.scheme &&
+        uri.port == server.port;
+  }
+
+  Map<String, String> _cloudflareAccessHeadersForUri(Uri uri) {
+    if (profile != null &&
+        _uriMatchesServerBase(uri, profile!.server) &&
+        profile!.cloudflareAccessHeaders.isNotEmpty) {
+      return profile!.cloudflareAccessHeaders;
+    }
+
+    if (_accessHeadersServerBase != null &&
+        _uriMatchesServerBase(uri, _accessHeadersServerBase!)) {
+      return UserProfile.buildCloudflareAccessHeaders(
+        clientId: _accessHeadersClientId,
+        clientSecret: _accessHeadersClientSecret,
+      );
+    }
+
+    return {};
+  }
+
+  Future<bool> checkServer({
+    String? server,
+    String cfAccessClientId = "",
+    String cfAccessClientSecret = "",
+  }) async {
     String address = server ?? profile?.server ?? "";
 
     if (address.isEmpty) {
@@ -754,7 +806,21 @@ class InvenTreeAPI {
     debug("Connecting to ${apiUrl}");
 
     // Note: Unexpected status codes are reported below
-    APIResponse response = await get(url);
+    APIResponse response;
+
+    if (server != null) {
+      _accessHeadersServerBase = address;
+      _accessHeadersClientId = cfAccessClientId;
+      _accessHeadersClientSecret = cfAccessClientSecret;
+
+      try {
+        response = await get(url);
+      } finally {
+        _clearAccessHeaderContext();
+      }
+    } else {
+      response = await get(url);
+    }
 
     if (!response.successful()) {
       debug("Server returned invalid response: ${response.statusCode}");
@@ -2007,25 +2073,29 @@ class InvenTreeAPI {
       (url == null || url.isEmpty) ? baseUrl : makeUrl(url),
     );
 
-    if (target == null || !session.isServerUri(target)) {
+    if (target == null) {
       return headers;
     }
 
-    final String cookies = session.cookieHeader(target);
+    if (session.isServerUri(target)) {
+      final String cookies = session.cookieHeader(target);
 
-    if (cookies.isNotEmpty) {
-      headers[HttpHeaders.cookieHeader] = cookies;
-    }
-
-    if (_unsafeMethods.contains(method.toUpperCase())) {
-      if (session.hasCsrfToken) {
-        headers["X-CSRFToken"] = session.csrfToken;
+      if (cookies.isNotEmpty) {
+        headers[HttpHeaders.cookieHeader] = cookies;
       }
 
-      // Django CSRF protection checks the Origin (or Referer, for HTTPS)
-      headers["Origin"] = target.origin;
-      headers[HttpHeaders.refererHeader] = baseUrl;
+      if (_unsafeMethods.contains(method.toUpperCase())) {
+        if (session.hasCsrfToken) {
+          headers["X-CSRFToken"] = session.csrfToken;
+        }
+
+        // Django CSRF protection checks the Origin (or Referer, for HTTPS)
+        headers["Origin"] = target.origin;
+        headers[HttpHeaders.refererHeader] = baseUrl;
+      }
     }
+
+    headers.addAll(_cloudflareAccessHeadersForUri(target));
 
     return headers;
   }

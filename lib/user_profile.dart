@@ -13,6 +13,8 @@ class UserProfile {
     this.username = "",
     this.selected = false,
     this.trustedCertificate = false,
+    this.cfAccessClientId = "",
+    this.cfAccessClientSecret = "",
   });
 
   factory UserProfile.fromJson(
@@ -26,7 +28,12 @@ class UserProfile {
     username: (json["username"] ?? "") as String,
     selected: isSelected,
     trustedCertificate: (json["trustedCertificate"] ?? false) as bool,
+    cfAccessClientId: (json["cfAccessClientId"] ?? "") as String,
+    cfAccessClientSecret: (json["cfAccessClientSecret"] ?? "") as String,
   );
+
+  static const String cfAccessClientIdHeader = "CF-Access-Client-Id";
+  static const String cfAccessClientSecretHeader = "CF-Access-Client-Secret";
 
   // ID of the profile
   int? key;
@@ -51,6 +58,10 @@ class UserProfile {
   // certificate despite it failing validation (e.g. self-signed)
   bool trustedCertificate = false;
 
+  // Optional Cloudflare Access service token (per-profile)
+  String cfAccessClientId = "";
+  String cfAccessClientSecret = "";
+
   // User ID (will be provided by the server on log-in)
   int user_id = -1;
 
@@ -59,7 +70,33 @@ class UserProfile {
     "server": server,
     "username": username,
     "trustedCertificate": trustedCertificate,
+    "cfAccessClientId": cfAccessClientId,
+    "cfAccessClientSecret": cfAccessClientSecret,
   };
+
+  /*
+   * HTTP headers for Cloudflare Access when both credentials are configured.
+   * Values are trimmed; returns an empty map if either value is missing.
+   */
+  static Map<String, String> buildCloudflareAccessHeaders({
+    required String clientId,
+    required String clientSecret,
+  }) {
+    final String id = clientId.trim();
+    final String secret = clientSecret.trim();
+
+    if (id.isEmpty || secret.isEmpty) {
+      return {};
+    }
+
+    return {cfAccessClientIdHeader: id, cfAccessClientSecretHeader: secret};
+  }
+
+  Map<String, String> get cloudflareAccessHeaders =>
+      UserProfile.buildCloudflareAccessHeaders(
+        clientId: cfAccessClientId,
+        clientSecret: cfAccessClientSecret,
+      );
 
   @override
   String toString() {
@@ -255,6 +292,45 @@ class UserProfileDBManager {
     if (!complete) {
       debug("migrateLegacyTokens() : Incomplete - will retry on next startup");
       return;
+    }
+
+    await InvenTreeSettingsManager().setValue(MIGRATION_KEY, true);
+  }
+
+  /*
+   * One-time migration ensuring every stored profile record includes
+   * Cloudflare Access credential fields (defaults to empty strings).
+   */
+  Future<void> migrateCloudflareAccessFields() async {
+    const String MIGRATION_KEY = "cf_access_profile_fields_migrated";
+
+    if (await InvenTreeSettingsManager().getBool(MIGRATION_KEY, false)) {
+      return;
+    }
+
+    final db = await _db;
+    final records = await store.find(db);
+
+    for (final record in records) {
+      if (record.key is! int) {
+        continue;
+      }
+
+      final int key = record.key! as int;
+      final value = record.value;
+
+      if (value is! Map<String, dynamic>) {
+        continue;
+      }
+
+      if (value.containsKey("cfAccessClientId") &&
+          value.containsKey("cfAccessClientSecret")) {
+        continue;
+      }
+
+      final profile = UserProfile.fromJson(key, value, false);
+
+      await store.record(key).put(db, profile.toJson());
     }
 
     await InvenTreeSettingsManager().setValue(MIGRATION_KEY, true);
