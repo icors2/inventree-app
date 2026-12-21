@@ -36,24 +36,28 @@ class _QuickCountPageState extends State<QuickCountPage>
   late final TabController _tabController;
   QuickCountFindHandoff? _findHandoff;
   bool _countTabActive = true;
+  bool _moveTabActive = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _countTabActive = _tabController.index == 0;
+    _moveTabActive = _tabController.index == 2;
     _tabController.addListener(_onTabChanged);
   }
 
   void _onTabChanged() {
-    final bool active = _tabController.index == 0;
+    final bool countActive = _tabController.index == 0;
+    final bool moveActive = _tabController.index == 2;
 
-    if (active == _countTabActive) {
+    if (countActive == _countTabActive && moveActive == _moveTabActive) {
       return;
     }
 
     setState(() {
-      _countTabActive = active;
+      _countTabActive = countActive;
+      _moveTabActive = moveActive;
     });
   }
 
@@ -114,7 +118,7 @@ class _QuickCountPageState extends State<QuickCountPage>
               },
             ),
             QuickCountFindPanel(onSelectRow: _openCountFromFind),
-            const QuickCountMoveLocationPanel(),
+            QuickCountMoveLocationPanel(moveTabActive: _moveTabActive),
           ],
         ),
       ),
