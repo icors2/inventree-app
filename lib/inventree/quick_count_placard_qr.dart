@@ -3,6 +3,7 @@
  */
 
 import "package:inventree/inventree/quick_count.dart";
+import "package:inventree/inventree/quick_count_labels.dart";
 
 /// Parsed fields from a shop-floor placard QR code (plain ASCII, `|` separated).
 class QuickCountPlacardQrFields {
@@ -254,6 +255,21 @@ QuickCountPlacardExtras quickCountPlacardExtrasFromReadPlacardJson(
   );
 }
 
+/// Prefer a scanned PN when the server only returned `#<pk>` or an empty label.
+String quickCountPlacardQrResolvedPartLabel({
+  required String lookupPartLabel,
+  required String scannedPartIpn,
+}) {
+  String partName = lookupPartLabel.trim();
+
+  if (quickCountPartDisplayLabelNeedsResolve(partName) &&
+      scannedPartIpn.trim().isNotEmpty) {
+    partName = scannedPartIpn.trim();
+  }
+
+  return partName;
+}
+
 Future<QuickCountScanResult?> resolveQuickCountFromPlacardQr(
   QuickCountPlacardQrFields fields,
 ) async {
@@ -278,11 +294,16 @@ Future<QuickCountScanResult?> resolveQuickCountFromPlacardQr(
     );
   }
 
+  final String partName = quickCountPlacardQrResolvedPartLabel(
+    lookupPartLabel: lookup.partLabel,
+    scannedPartIpn: draft.partIpn,
+  );
+
   return QuickCountScanResult(
     partPk: lookup.partPk,
     unmatchedPartIpn: lookup.unmatchedPartIpn,
     orderRef: draft.orderRef,
-    partName: lookup.partLabel,
+    partName: partName,
     suggestedQuantity: draft.quantity,
     highlightSuggestedQuantity: draft.quantity != null,
     placardExtras: QuickCountPlacardExtras(

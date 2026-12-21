@@ -52,6 +52,19 @@ String? _quickCountPartStringFromMap(Map<String, dynamic> part, String key) {
   return null;
 }
 
+final RegExp _quickCountPartPkFallbackLabel = RegExp(r"^#\d+$");
+
+/// True when the UI should fetch a real IPN/name instead of showing this label.
+bool quickCountPartDisplayLabelNeedsResolve(String label) {
+  final String trimmed = label.trim();
+
+  if (trimmed.isEmpty) {
+    return true;
+  }
+
+  return _quickCountPartPkFallbackLabel.hasMatch(trimmed);
+}
+
 QuickCountPartJsonFields quickCountPartFieldsFromJson(
   Map<String, dynamic>? part,
 ) {
@@ -60,10 +73,27 @@ QuickCountPartJsonFields quickCountPartFieldsFromJson(
   }
 
   final int? pk = _quickCountPartPkFromDynamic(part["pk"]);
-  final String? ipn = _quickCountPartStringFromMap(part, "IPN");
-  final String? name =
+
+  Map<String, dynamic>? instance;
+
+  final dynamic instanceRaw = part["instance"];
+
+  if (instanceRaw is Map) {
+    instance = Map<String, dynamic>.from(instanceRaw);
+  }
+
+  String? ipn = _quickCountPartStringFromMap(part, "IPN");
+  String? name =
       _quickCountPartStringFromMap(part, "full_name") ??
       _quickCountPartStringFromMap(part, "name");
+  if (instance != null) {
+    ipn ??= _quickCountPartStringFromMap(instance, "IPN");
+    name ??=
+        _quickCountPartStringFromMap(instance, "full_name") ??
+        _quickCountPartStringFromMap(instance, "name");
+  }
+
+  name ??= ipn;
 
   return QuickCountPartJsonFields(pk: pk, ipn: ipn, name: name);
 }
@@ -79,7 +109,8 @@ Future<String> resolveQuickCountPartDisplayLabel({
     partName ?? "",
   );
 
-  if (fromPayload.isNotEmpty) {
+  if (fromPayload.isNotEmpty &&
+      !quickCountPartDisplayLabelNeedsResolve(fromPayload)) {
     return fromPayload;
   }
 
