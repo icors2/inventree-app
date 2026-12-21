@@ -2,6 +2,8 @@
  * Shop-floor Quick Count helpers: placard barcode rules and stock matching.
  */
 
+import "package:meta/meta.dart";
+
 import "package:inventree/api.dart";
 import "package:inventree/barcode/match.dart";
 import "package:inventree/inventree/model.dart";
@@ -91,7 +93,50 @@ int? partPkFromBarcodeResponse(Map<String, dynamic> data) {
   return null;
 }
 
+double? quickCountQtyFromBarcodeResponse(Map<String, dynamic> data) {
+  final dynamic rawQty = data["qty"];
+
+  if (rawQty is num) {
+    final double qty = rawQty.toDouble();
+
+    return qty > 0 ? qty : null;
+  }
+
+  return null;
+}
+
+/// Guards for MO lookup autofill on an already partially filled form.
+bool quickCountShouldApplyMoAutofillPart({required int? currentPartPk}) {
+  return currentPartPk == null;
+}
+
+bool quickCountShouldApplyMoAutofillQuantity({
+  required bool userEditedQty,
+  required String quantityText,
+}) {
+  if (userEditedQty) {
+    return false;
+  }
+
+  final String trimmed = quantityText.trim();
+
+  return trimmed.isEmpty || trimmed == "1";
+}
+
+@visibleForTesting
+typedef QuickCountPostBarcodeFn =
+    Future<Map<String, dynamic>?> Function(String barcode);
+
+@visibleForTesting
+QuickCountPostBarcodeFn? quickCountPostBarcodeOverride;
+
 Future<Map<String, dynamic>?> quickCountPostBarcode(String barcode) async {
+  final QuickCountPostBarcodeFn? override = quickCountPostBarcodeOverride;
+
+  if (override != null) {
+    return override(barcode);
+  }
+
   final APIResponse response = await InvenTreeAPI().post(
     "barcode/",
     body: {"barcode": barcode.trim()},
@@ -140,6 +185,7 @@ class QuickCountScanResult {
     this.partName = "",
     this.suggestedQuantity,
     this.highlightSuggestedQuantity = false,
+    this.moLookupAutofill = false,
     this.placardExtras = const QuickCountPlacardExtras(),
   });
 
@@ -151,6 +197,9 @@ class QuickCountScanResult {
   /// When set, prefill quantity on the form; user must confirm before Apply.
   final double? suggestedQuantity;
   final bool highlightSuggestedQuantity;
+
+  /// Part/qty came from `/api/barcode/` on an MO scan; do not replace user edits.
+  final bool moLookupAutofill;
   final QuickCountPlacardExtras placardExtras;
 }
 
@@ -182,34 +231,30 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
     return null;
   }
 
-  final String orderRef = pickQuickCountOrderRef(rawByNormalized.keys) ?? "";
+  String resolvedOrderRef = pickQuickCountOrderRef(rawByNormalized.keys) ?? "";
 
   int? partPk;
   String partName = "";
   String? unmatchedPartIpn;
+  double? suggestedQuantity;
+  bool highlightSuggestedQuantity = false;
+  bool moLookupAutofill = false;
+  bool partFromNonOrderBarcode = false;
 
-  for (final MapEntry<String, String> entry in rawByNormalized.entries) {
-    if (isQuickCountOrderRefBarcode(entry.key)) {
-      continue;
-    }
-
-    final Map<String, dynamic>? data = await quickCountPostBarcode(entry.value);
-
-    if (data == null) {
-      continue;
-    }
-
+  /// `true` when a part was merged, `false` when unchanged, `null` on conflict.
+  bool? mergePartFromBarcode(Map<String, dynamic> data) {
     final String? unmatched = unmatchedPartIpnFromBarcodeResponse(data);
 
     if (unmatched != null) {
       unmatchedPartIpn = unmatched;
-      continue;
+
+      return false;
     }
 
     final int? pk = partPkFromBarcodeResponse(data);
 
     if (pk == null || pk <= 0) {
-      continue;
+      return false;
     }
 
     if (partPk != null && partPk != pk) {
@@ -230,17 +275,94 @@ Future<QuickCountScanResult?> resolveQuickCountFromBarcodes(
         fields.name ?? "",
       );
     }
+
+    return true;
   }
 
-  if (partPk == null && unmatchedPartIpn == null) {
+  void mergeOrderAndQtyFromBarcode(Map<String, dynamic> data) {
+    final String? fromApi = barcodeOrderRefFromResponse(data);
+
+    if (fromApi != null) {
+      resolvedOrderRef = preferQuickCountOrderRef(resolvedOrderRef, fromApi);
+    }
+
+    if (suggestedQuantity != null) {
+      return;
+    }
+
+    final double? qty = quickCountQtyFromBarcodeResponse(data);
+
+    if (qty != null) {
+      suggestedQuantity = qty;
+      highlightSuggestedQuantity = true;
+    }
+  }
+
+  for (final MapEntry<String, String> entry in rawByNormalized.entries) {
+    final bool orderShaped = isQuickCountOrderRefBarcode(entry.key);
+    final Map<String, dynamic>? data = await quickCountPostBarcode(entry.value);
+
+    if (data == null) {
+      if (orderShaped) {
+        resolvedOrderRef = preferQuickCountOrderRef(
+          resolvedOrderRef,
+          entry.key,
+        );
+      }
+
+      continue;
+    }
+
+    final double? qtyBefore = suggestedQuantity;
+    mergeOrderAndQtyFromBarcode(data);
+
+    if (orderShaped) {
+      if (partPk == null) {
+        final bool? merged = mergePartFromBarcode(data);
+
+        if (merged == null) {
+          return null;
+        }
+
+        if (merged) {
+          moLookupAutofill = true;
+        }
+      }
+
+      if (suggestedQuantity != null && qtyBefore == null) {
+        moLookupAutofill = true;
+      }
+
+      continue;
+    }
+
+    final bool? merged = mergePartFromBarcode(data);
+
+    if (merged == null) {
+      return null;
+    }
+
+    if (merged) {
+      partFromNonOrderBarcode = true;
+    }
+  }
+
+  if (partFromNonOrderBarcode) {
+    moLookupAutofill = false;
+  }
+
+  if (resolvedOrderRef.isEmpty && partPk == null && unmatchedPartIpn == null) {
     return null;
   }
 
   return QuickCountScanResult(
     partPk: partPk,
     unmatchedPartIpn: unmatchedPartIpn,
-    orderRef: orderRef,
+    orderRef: resolvedOrderRef,
     partName: partName,
+    suggestedQuantity: suggestedQuantity,
+    highlightSuggestedQuantity: highlightSuggestedQuantity,
+    moLookupAutofill: moLookupAutofill,
   );
 }
 

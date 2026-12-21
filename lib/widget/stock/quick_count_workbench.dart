@@ -717,6 +717,36 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
     return partLabel;
   }
 
+  bool _shouldApplyPlacardScanPart(
+    QuickCountScanResult scan,
+    bool onlyFillEmpty,
+  ) {
+    if (scan.partPk == null) {
+      return false;
+    }
+
+    if (scan.moLookupAutofill) {
+      return quickCountShouldApplyMoAutofillPart(currentPartPk: _partPk);
+    }
+
+    return !onlyFillEmpty || _partPk == null;
+  }
+
+  bool _shouldApplyPlacardScanQuantity(
+    QuickCountScanResult scan,
+    bool onlyFillEmpty,
+  ) {
+    if (scan.moLookupAutofill) {
+      return quickCountShouldApplyMoAutofillQuantity(
+        userEditedQty: _userEditedQty,
+        quantityText: _quantityController.text,
+      );
+    }
+
+    return !onlyFillEmpty ||
+        (!_userEditedQty && _quantityController.text.isEmpty);
+  }
+
   Future<void> _applyPlacardScanResult(QuickCountScanResult scan) async {
     final bool onlyEmpty = _onlyFillEmptyPlacardFields;
 
@@ -724,7 +754,8 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
         scan.unmatchedPartIpn!.isNotEmpty &&
         (!onlyEmpty || _partPk == null)) {
       _applyUnmatchedPartIpn(scan.unmatchedPartIpn!.trim());
-    } else if (scan.partPk != null && (!onlyEmpty || _partPk == null)) {
+    } else if (scan.partPk != null &&
+        _shouldApplyPlacardScanPart(scan, onlyEmpty)) {
       final String partLabel = await _resolvedPartLabelForScan(scan);
 
       if (!mounted) {
@@ -753,8 +784,7 @@ class _QuickCountWorkbenchPageState extends State<QuickCountWorkbenchPage> {
 
       if (scan.suggestedQuantity != null &&
           scan.suggestedQuantity! > 0 &&
-          (!onlyEmpty ||
-              (!_userEditedQty && _quantityController.text.isEmpty))) {
+          _shouldApplyPlacardScanQuantity(scan, onlyEmpty)) {
         _quantityController.text = _formatQuantity(scan.suggestedQuantity!);
         _highlightQuantity = scan.highlightSuggestedQuantity;
       }
