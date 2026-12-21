@@ -81,6 +81,138 @@ void main() {
     });
   });
 
+  group("resolveQuickCountFromBarcodes MO /api/barcode/", () {
+    tearDown(() {
+      quickCountPostBarcodeOverride = null;
+    });
+
+    test("live MO scan applies order_ref, part, and qty from API", () async {
+      quickCountPostBarcodeOverride = (String barcode) async {
+        expect(barcode, "MO000123-001");
+
+        return {
+          "order_ref": "MO000123-001",
+          "match_type": "order_ref",
+          "success": "Recognized order reference barcode",
+          "part": {
+            "pk": 501,
+            "name": "Synthetic widget",
+            "IPN": "EXAMPLE-1001",
+          },
+          "qty": 12,
+        };
+      };
+
+      final QuickCountScanResult? result = await resolveQuickCountFromBarcodes([
+        "MO000123-001",
+      ]);
+
+      expect(result, isNotNull);
+      expect(result!.orderRef, "MO000123-001");
+      expect(result.partPk, 501);
+      expect(result.partName, "EXAMPLE-1001");
+      expect(result.suggestedQuantity, 12);
+      expect(result.moLookupAutofill, isTrue);
+    });
+
+    test("MO scan with API order_ref only leaves part empty", () async {
+      quickCountPostBarcodeOverride = (String barcode) async {
+        return {
+          "order_ref": "MO000123-001",
+          "match_type": "order_ref",
+          "success": "Recognized order reference barcode",
+        };
+      };
+
+      final QuickCountScanResult? result = await resolveQuickCountFromBarcodes([
+        "MO000123-001",
+      ]);
+
+      expect(result, isNotNull);
+      expect(result!.orderRef, "MO000123-001");
+      expect(result.partPk, isNull);
+      expect(result.suggestedQuantity, isNull);
+    });
+
+    test("MO scan falls back to local order_ref when API fails", () async {
+      quickCountPostBarcodeOverride = (String barcode) async {
+        return null;
+      };
+
+      final QuickCountScanResult? result = await resolveQuickCountFromBarcodes([
+        "MO000123-001",
+      ]);
+
+      expect(result, isNotNull);
+      expect(result!.orderRef, "MO000123-001");
+      expect(result.partPk, isNull);
+    });
+
+    test("non-regex MO barcode resolves order_ref via API", () async {
+      quickCountPostBarcodeOverride = (String barcode) async {
+        expect(barcode, "MO000999999");
+
+        return {
+          "order_ref": "MO000999999",
+          "match_type": "order_ref",
+          "success": "Recognized order reference barcode",
+        };
+      };
+
+      final QuickCountScanResult? result = await resolveQuickCountFromBarcodes([
+        "MO000999999",
+      ]);
+
+      expect(result, isNotNull);
+      expect(result!.orderRef, "MO000999999");
+      expect(result.partPk, isNull);
+    });
+  });
+
+  group("Quick Count MO autofill guards", () {
+    test("part autofill only when part empty", () {
+      expect(
+        quickCountShouldApplyMoAutofillPart(currentPartPk: null),
+        isTrue,
+      );
+      expect(
+        quickCountShouldApplyMoAutofillPart(currentPartPk: 42),
+        isFalse,
+      );
+    });
+
+    test("quantity autofill respects manual edit and default", () {
+      expect(
+        quickCountShouldApplyMoAutofillQuantity(
+          userEditedQty: false,
+          quantityText: "",
+        ),
+        isTrue,
+      );
+      expect(
+        quickCountShouldApplyMoAutofillQuantity(
+          userEditedQty: false,
+          quantityText: "1",
+        ),
+        isTrue,
+      );
+      expect(
+        quickCountShouldApplyMoAutofillQuantity(
+          userEditedQty: true,
+          quantityText: "1",
+        ),
+        isFalse,
+      );
+      expect(
+        quickCountShouldApplyMoAutofillQuantity(
+          userEditedQty: false,
+          quantityText: "8",
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group("Quick Count order barcode regex", () {
     test("recognizes full and short order refs", () {
       expect(isQuickCountOrderRefBarcode("FIT0027362-002-0101"), isTrue);
